@@ -628,6 +628,13 @@ dialog .box{width:100%;border-top:.1rem solid rgba(60,38,14,.35);padding-top:1re
 
 .lite .mists{display:none}.lite .scene-bg img,.lite .talk-hero{animation:none}
 
+/* 둘러보기 */
+#tourBar{position:fixed;z-index:32;top:.75rem;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.7rem;white-space:nowrap;font-size:.86rem;color:var(--gold)}
+.tour #modeBanner,.tour .hud-chip{display:none}
+.tour-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;width:100%}
+@media (orientation:portrait){.tour .avatar-meta,#tourBar span{display:none}#tourBar{left:42%}}
+@media (orientation:landscape){.scroll-panel .stack.full{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:.6rem 1.2rem}}
+
 </style>
 </head>
 
@@ -718,6 +725,7 @@ dialog .box{width:100%;border-top:.1rem solid rgba(60,38,14,.35);padding-top:1re
 </header>
 
 <main class="app-main">
+  <div id="tourBar" hidden><span>둘러보기 중 · 기록 안 남음</span><button type="button" class="small" id="tourFloors">층 고르기</button><button type="button" class="small primary" id="tourSkip"></button></div>
   <button type="button" id="modeBanner" hidden>체험 모드 (마이크 없음) · 눌러서 끄기</button>
   <div id="stage" tabindex="-1"></div>
   <div id="saveWarning" class="error-box" style="margin-top:12px" hidden>
@@ -761,6 +769,7 @@ dialog .box{width:100%;border-top:.1rem solid rgba(60,38,14,.35);padding-top:1re
       <button class="primary" type="submit">설정 저장</button>
     </div>
 
+    <label class="dlg-check"><input type="checkbox" id="tourToggle"> 둘러보기 (틀려도 다음 단계로 넘기기, 기록 안 남음)</label>
     <label class="dlg-check"><input type="checkbox" id="testToggle"> 체험 모드 (마이크 없이 단추로 소리 내기)</label>
     <label class="dlg-check"><input type="checkbox" id="bgmToggle"> 배경음악 (첫 화면·탑·대화 장면)</label>
 
@@ -787,6 +796,15 @@ dialog .box{width:100%;border-top:.1rem solid rgba(60,38,14,.35);padding-top:1re
       </ul>
     </details>
   </form>
+</dialog>
+
+<dialog id="tourDialog" aria-labelledby="tourTitle">
+  <div class="stack">
+    <h2 id="tourTitle">어느 단계를 볼까요</h2>
+    <div class="tour-grid" id="tourGrid"></div>
+    <label class="dlg-check"><input type="checkbox" id="tourSim"> 마이크 대신 단추로 소리 내기</label>
+    <div class="row"><button type="button" id="tourOff">둘러보기 끝내기</button><button type="button" class="primary" id="tourClose">닫기</button></div>
+  </div>
 </dialog>
 
 <!-- 교사용 현황판 다이얼로그 -->
@@ -1269,7 +1287,97 @@ function quizFx(correct) {
   else if (!REDUCED) { stage.classList.remove("shake"); void stage.offsetWidth; stage.classList.add("shake"); }
 }
 
+/* =====================================================================
+   [둘러보기] 교사용. 켜져 있는 동안은 어떤 기록도 저장하지 않고,
+   소리나 답이 맞지 않아도 다음 단계로 넘어갈 수 있다.
+   ===================================================================== */
+let tour = false;
+let tourNext = null;          /* 지금 단계를 넘기는 방법. 수련 화면이 스스로 등록한다 */
+const TOUR_NAME = "둘러보기";
+const TOUR_STAGES = new Set(["micCheck", "calibration", "sound", "quiz", "play", "playFeedback"]);
+
+function jumpToFloor(target) {
+  state.tower.currentFloor = target;
+  state.tower.clearedFloors = [];
+  for (let i = 1; i < target && i <= 9; i++) state.tower.clearedFloors.push(i);
+  state.keys[0] = target >= 3;
+  state.keys[1] = target >= 6;
+  state.keys[2] = target >= 8;
+  if (target >= 2 && !state.baseHz) {
+    state.baseHz = CONFIG.testBaseHz;
+    state.baseTest = true;
+  }
+  if (target === 7) state.tower.floor7RetryFull = true;
+  save();
+}
+function setTour(on) {
+  if (tour === on) return;
+  stopMic();
+  if (on) {
+    save();                   /* 켜기 직전까지의 학생 기록은 그대로 남긴다 */
+    tour = true;
+    if (!state) state = newState(TOUR_NAME, null, 0);
+  } else {
+    tour = false;
+    state = state ? load(state.name) : null;
+  }
+  document.body.classList.toggle("tour", tour);
+  if ($("tourDialog").open) $("tourDialog").close();
+  if ($("fieldSettings").open) $("fieldSettings").close();
+  if (!state) { if (testMode) changeMode(false); startPage(); return; }
+  lastTowerVisualFloor = clamp(state.tower.currentFloor, 1, 9);
+  towerPage(false);
+}
+function tourPassFailed() {
+  const next = Math.min(10, state.tower.currentFloor + 1);
+  jumpToFloor(next);
+  if (next > 9) showSummitFinale();
+  else towerPage(true);
+}
+function tourFallback() {
+  if (["start", "songMenu"].includes(screen)) return null;
+  if (stage.querySelector(".result-stamp.fail") && ["quizResult", "playResult"].includes(screen)) return tourPassFailed;
+  if (screen === "songResult") return songMenuPage;
+  const btn = $("calDoneBtn") || $("enterFloorBtn") || stage.querySelector("button.primary");
+  return btn ? () => btn.click() : null;
+}
+function updateTour() {
+  $("tourToggle").checked = tour;
+  $("tourBar").hidden = !tour;
+  if (!tour) return;
+  const go = tourNext || tourFallback();
+  $("tourSkip").hidden = !go;
+  $("tourSkip").innerHTML = `${TOUR_STAGES.has(screen) ? "이 단계 넘기기" : "다음으로"} ${ico("icoArrow")}`;
+  $("tourSkip").onclick = () => { if (!inkBusy) go(); };
+  if (go === tourPassFailed && !$("tourPass")) {
+    const old = stage.querySelector("button.primary");
+    old.insertAdjacentHTML("afterend", `<button type="button" class="jade-btn" id="tourPass">그래도 다음 층으로</button>`);
+    $("tourPass").onclick = tourPassFailed;
+  }
+}
+function openTourDialog() {
+  $("tourSim").checked = testMode;
+  $("tourGrid").innerHTML = TOWER_FLOORS.map(f => {
+    const [no, name] = f.name.split(" · ");
+    return `<button type="button" class="small" data-tour="${f.floor}">${no} ${name}</button>`;
+  }).join("") + `<button type="button" class="small jade-btn" data-tour="10">수련 일지</button><button type="button" class="small jade-btn" data-tour="11">곡 연주</button>`;
+  $("tourGrid").querySelectorAll("[data-tour]").forEach(btn => {
+    btn.onclick = () => {
+      const n = Number(btn.dataset.tour);
+      $("tourDialog").close();
+      if (!state) state = newState(TOUR_NAME, null, 0);
+      stopMic();
+      jumpToFloor(Math.min(n, 10));
+      if (n === 11) songMenuPage();
+      else if (n === 10) journalPage();
+      else startFloorIntro(n);
+    };
+  });
+  $("tourDialog").showModal();
+}
+
 function finishScreen() {
+  tourNext = null;
   screenVersion++;
   cancelAnimationFrame(frameId);
   delayed.forEach(clearTimeout);
@@ -1319,6 +1427,7 @@ function showPage(name, html, bgKey = "bg1", bgFile = "bg1.webp") {
   stage.classList.add("fade-in");
   updateHeader();
   afterPage(name, bgKey);
+  queueMicrotask(updateTour);
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 function setStatus(text, type = "") {
@@ -1423,12 +1532,13 @@ function readSavedColor(name) {
   return 0;
 }
 function saveColorPref(name, colorIndex) {
+  if (tour) return;
   try {
     localStorage.setItem(avatarStorageKey(name), JSON.stringify({ color: colorIndex }));
   } catch {}
 }
 function save() {
-  if (!state) return;
+  if (!state || tour) return;
   state.updated = Date.now();
   const data = JSON.stringify(state);
   const key = storageKey(state.name);
@@ -2510,6 +2620,7 @@ function showDialogueNow({ floorNum, masterId, bgKey, bgFile, lines, sceneLabel,
       onDone();
     }
   }
+  tourNext = () => onDone();
   renderLine();
 
   const box = $("dialogueBox");
@@ -2556,7 +2667,7 @@ function showFloorClosingDialogue(floorNum, passed, onAfter) {
    [11] 층별 도전 분기 및 기준음 보장 유틸
    ===================================================================== */
 function needsCalibrationBeforePlay() {
-  return !state.baseHz || (!testMode && state.baseTest);
+  return !state.baseHz || (!testMode && !tour && state.baseTest);
 }
 function launchFloorChallenge(floorNum) { inkTo(() => launchFloorChallengeNow(floorNum)); }
 function launchFloorChallengeNow(floorNum) {
@@ -2607,6 +2718,7 @@ function runFloor1MicCheck() {
     $("checkSound").onclick = () => simulate(CONFIG.testBaseHz, 1400);
     $("simDropBtn").onclick = () => disconnectMic("마이크가 끊긴 상황입니다.");
   }
+  tourNext = () => $("checkNext").onclick();
   if (micReady()) {
     animate(t => {
       const { volume } = readAudio(t);
@@ -2648,6 +2760,10 @@ function runCalibrationChallenge(originFloor = 1, onCompleteOverride = null) {
     $("simEdge").onclick = () => simulate(CONFIG.baseMinHz + 1, CONFIG.calibrationMs + 450);
     $("simDropBtn").onclick = () => disconnectMic("마이크가 끊긴 상황입니다.");
   }
+  tourNext = () => {
+    if (!state.baseHz) { state.baseHz = CONFIG.testBaseHz; state.baseTest = true; }
+    showCalibratedResult(originFloor, onCompleteOverride);
+  };
   if (!micReady()) return;
 
   let start = null, samples = [], lastSample = -Infinity, lastFrame = null;
@@ -2749,6 +2865,13 @@ function runFloor2Sound() {
     $("simSound").onclick = () => simulate(state.baseHz || CONFIG.testBaseHz, CONFIG.soundHoldMs + 350);
     $("simDropBtn").onclick = () => disconnectMic("마이크가 끊긴 상황입니다.");
   }
+  tourNext = () => {
+    state.keys[0] = state.soundDone = true;
+    markFloorCleared(2);
+    stopMic();
+    queueMelody("scroll");
+    showFloor2Result();
+  };
   if (!micReady()) return;
 
   let heldSince = null, silenceSince = now(), previousTime = null;
@@ -2889,6 +3012,7 @@ function runQuizFloor(floorNum, mode, count) {
       arenaHead(f.name, f.taskLabel, stepDots(results, count, qIdx), `${count}문제 중 ${needed}문제 이상 맞히면 통과`),
       q, n, isA, qIdx === count - 1 ? "결과 보기" : "다음 문제"), f.bgKey, f.bg);
 
+    tourNext = () => { while (results.length < count) results.push(true); finishQuizFloor(); };
     function submitAnswer(correct, selected) {
       if (state.answer) return;
       state.answer = { correct, selected };
@@ -3083,6 +3207,11 @@ function runPitchSequence({ floorNum, titleLabel, targetList, onComplete, allowP
   let results = [];
   let remainingMs = CONFIG.playSeconds * 1000;
 
+  const skipAll = () => {
+    while (results.length < targets.length) results.push({ index: targets[results.length], success: true });
+    idx = targets.length;
+    renderNoteScreen();
+  };
   function renderNoteScreen() {
     if (idx >= targets.length) {
       stopMic();
@@ -3144,6 +3273,7 @@ function runPitchSequence({ floorNum, titleLabel, targetList, onComplete, allowP
     updateSoundUI();
     bindMic(renderNoteScreen);
     if (practice && $("practiceSkip")) $("practiceSkip").onclick = () => finishNote(true);
+    tourNext = skipAll;
     if (typeof onScreen === "function") onScreen();
 
     let ended = false;
@@ -3263,6 +3393,7 @@ function runPitchSequence({ floorNum, titleLabel, targetList, onComplete, allowP
       </div>
     `, f.bgKey, f.bg);
 
+    tourNext = skipAll;
     $("nextNoteBtn").onclick = () => {
       idx++;
       renderNoteScreen();
@@ -3428,6 +3559,11 @@ function runFloor8Comprehensive() {
       arenaHead(f.name, "종합 복습 1부 · 운지", stepDots(quizRes, 2, qIdx), "운지 2문제와 연주 2음, 넷 중 셋 이상 성공하면 통과"),
       q, n, isA, qIdx === 1 ? "2부 · 음 불기" : "다음 문제"), f.bgKey, f.bg);
 
+    tourNext = () => {
+      while (quizRes.length < 2) quizRes.push({ index: quizItems[quizRes.length].index, success: true });
+      qIdx = quizItems.length;
+      renderF8Quiz();
+    };
     function submit(correct, selected) {
       if (state.answer) return;
       state.answer = { correct, selected };
@@ -4078,18 +4214,7 @@ function renderTeacherSkipButtons() {
     btn.onclick = () => {
       if (!state) return;
       const target = Number(btn.dataset.skip);
-      state.tower.currentFloor = target;
-      state.tower.clearedFloors = [];
-      for (let i = 1; i < target && i <= 9; i++) state.tower.clearedFloors.push(i);
-      state.keys[0] = target >= 3;
-      state.keys[1] = target >= 6;
-      state.keys[2] = target >= 8;
-      if (target >= 2 && !state.baseHz) {
-        state.baseHz = CONFIG.testBaseHz;
-        state.baseTest = true;
-      }
-      if (target === 7) state.tower.floor7RetryFull = true;
-      save();
+      jumpToFloor(target);
       $("fieldSettings").close();
       lastTowerVisualFloor = Math.min(target, 9);
       if (target > 9) journalPage();
@@ -4177,6 +4302,11 @@ function changeMode(enabled) {
 }
 $("testToggle").addEventListener("change", e => changeMode(e.target.checked));
 $("modeBanner").onclick = () => changeMode(false);
+$("tourToggle").addEventListener("change", e => setTour(e.target.checked));
+$("tourFloors").onclick = openTourDialog;
+$("tourClose").onclick = () => $("tourDialog").close();
+$("tourOff").onclick = () => setTour(false);
+$("tourSim").onchange = e => { $("tourDialog").close(); changeMode(e.target.checked); };
 $("bgmToggle").checked = bgmOn;
 $("bgmToggle").onchange = e => { bgmOn = e.target.checked; try { localStorage.setItem(BGM_KEY, bgmOn ? "1" : "0"); } catch {} bgmTick(); };
 $("towerQuickBtn").onclick = () => {
