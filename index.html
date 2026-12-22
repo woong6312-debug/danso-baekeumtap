@@ -653,6 +653,15 @@ dialog .box{width:100%;border-top:.1rem solid rgba(60,38,14,.35);padding-top:1re
 .count{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--brush);font-size:11rem;color:#fff4da;text-shadow:0 0 2rem rgba(255,170,60,.9);pointer-events:none}
 @media (orientation:portrait){.rhythm-grid{grid-template-columns:1fr;align-content:space-evenly}.rhythm-main{grid-row:1}.rhythm-grid .flute{--fh:24rem}.testing .rhythm-grid .flute{--fh:21rem}.lesson-grid{grid-template-columns:1fr;gap:.8rem}.lesson-grid figure{grid-template-columns:18rem 1fr;align-items:center;text-align:left}#blowHelp .lesson-grid{grid-template-columns:repeat(3,1fr)}#blowHelp .lesson-grid figure{grid-template-columns:1fr;text-align:center}}
 
+/* 거울 */
+.mirror-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:2rem;align-items:center}
+.mirror-grid .sound-grid{--ring:18rem}.mirror-grid .sound-grid h2{font-size:1.75rem}
+.mirror{display:grid;justify-items:center;gap:.7rem}
+.mirror canvas{width:100%;max-width:36rem;height:auto;display:block;border-radius:.3rem;background:#0b1218;box-shadow:0 0 0 .18rem #8a5e23,0 0 0 .5rem #2a180a,0 0 0 .62rem var(--gold-dim),0 1.4rem 2.6rem rgba(0,0,0,.6)}
+#mirrorSay{font-family:var(--head);font-size:1.5rem;line-height:1.35;color:var(--gold);text-align:center;min-height:2.7em;margin-top:.5rem}
+#mirrorDialog p{font-size:1.15rem}
+@media (orientation:portrait){.mirror-grid{grid-template-columns:1fr;gap:1rem}.mirror canvas{max-width:32rem}.mirror-grid .sound-grid{--ring:15rem;gap:.5rem}#mirrorSay{min-height:1.4em}}
+
 </style>
 </head>
 
@@ -789,6 +798,7 @@ dialog .box{width:100%;border-top:.1rem solid rgba(60,38,14,.35);padding-top:1re
 
     <label class="dlg-check"><input type="checkbox" id="tourToggle"> 둘러보기 (틀려도 다음 단계로 넘기기, 기록 안 남음)</label>
     <label class="dlg-check"><input type="checkbox" id="testToggle"> 체험 모드 (마이크 없이 단추로 소리 내기)</label>
+    <label class="dlg-check"><input type="checkbox" id="mirrorToggle"> 거울 허용 (카메라로 입 모양 보기. 학교 지침과 동의를 확인한 뒤 켜 주십시오)</label>
     <label class="dlg-check"><input type="checkbox" id="bgmToggle"> 배경음악 (첫 화면·탑·대화 장면)</label>
 
     <div class="box stack" id="teacherSkipSection">
@@ -822,6 +832,16 @@ dialog .box{width:100%;border-top:.1rem solid rgba(60,38,14,.35);padding-top:1re
     <div id="blowHelpList"></div>
     <div id="blowHelpArt"></div>
     <button type="button" class="primary" id="blowHelpClose">다시 불어 보기</button>
+  </div>
+</dialog>
+
+<dialog id="mirrorDialog" aria-labelledby="mirrorTitle">
+  <div class="stack center">
+    <h2 id="mirrorTitle">거울을 켤까요</h2>
+    <p>카메라로 입 모양과 고개를 보고 도와줍니다.</p>
+    <p>얼굴은 이 화면에만 비치고, <strong>사진이나 영상으로 저장하거나 밖으로 보내지 않습니다.</strong></p>
+    <p class="muted">켜지 않아도 수련은 똑같이 할 수 있습니다.</p>
+    <div class="row"><button type="button" id="mirrorNo">안 켜기</button><button type="button" class="primary" id="mirrorYes">거울 켜기</button></div>
   </div>
 </dialog>
 
@@ -1205,7 +1225,7 @@ function checkSpeed(t) {
   slowT = slowN = 0;
 }
 function fxLoop(t) {
-  if (!document.hidden) { checkSpeed(t); if (!lite) drawBack(t); drawFront(); drawRing(t); }
+  if (!document.hidden) { checkSpeed(t); if (!lite) drawBack(t); drawFront(); drawRing(t); mirrorTick(t); }
   requestAnimationFrame(fxLoop);
 }
 function ringMarkup(inner, hanja = "") {
@@ -1222,6 +1242,7 @@ function queueMelody(kind) { queuedMelody = kind; }
 function afterPage(name, bgKey) {
   document.body.dataset.kind = KIND[name] || "paper";
   bgmTick();
+  if (name !== "sound" && mirror.on) mirrorStop();
   document.body.classList.toggle("testing", testMode);
   stage.dataset.screen = name;
   if (fx.scene !== bgKey) { fx.scene = bgKey; seedMotes(); }
@@ -2808,6 +2829,167 @@ function showCalibratedResult(originFloor, onCompleteOverride) {
    [13] 2층: 첫 소리 내기 (음량 유지 → 제1비급 획득)
    ===================================================================== */
 /* =====================================================================
+   [거울] 카메라로 입 모양과 고개를 보고 조언한다. 선택 기능이며 통과에는 영향이 없다.
+   - 교사용 설정에서 허용한 기기에서만 단추가 보인다.
+   - 영상은 화면에 비추고 얼굴 점을 찾는 데만 쓰며 저장·전송하지 않는다.
+   - 얼굴 인식 도구(MediaPipe Face Mesh, Apache 2.0)는 face/ 폴더에 들어 있다.
+   ===================================================================== */
+const MIRROR_KEY = "danso_mirror_allowed";
+let mirrorAllowed = false;
+try {
+  if (/[?&]mirror=1/.test(location.search)) localStorage.setItem(MIRROR_KEY, "1");
+  mirrorAllowed = localStorage.getItem(MIRROR_KEY) === "1";
+} catch {}
+const mirror = { on: false, stream: null, video: null, mesh: null, points: null, seenAt: 0, busy: false, gap: 200, base: [], calm: 0, good: null, goodFor: "", advice: "", want: "", wantN: 0, agreed: false };
+
+const med = a => { const b = [...a].sort((x, y) => x - y); return b[b.length >> 1]; };
+/* 얼굴 점에서 입 너비, 벌어짐, 고개 기울기·숙임을 구한다 (눈 사이 거리를 1로 본 비율) */
+function poseOf(L, w, h) {
+  const p = i => [L[i].x * w, L[i].y * h, L[i].z * w], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const eL = p(33), eR = p(263), eye = dist(eL, eR), top = p(10), chin = p(152);
+  return {
+    size: eye / w,
+    width: dist(p(61), p(291)) / eye,
+    open: dist(p(13), p(14)) / eye,
+    roll: Math.atan2(eR[1] - eL[1], eR[0] - eL[0]) * 57.3,
+    nod: Math.atan2(chin[2] - top[2], chin[1] - top[1]) * 57.3
+  };
+}
+/* 조언 한 가지만 고른다. 소리가 났던 자기 자세가 있으면 그것과 견준다 */
+function poseAdvice(m, base, good) {
+  if (!m) return "얼굴이 보이지 않습니다. 거울 앞 가운데로 가까이 오십시오.";
+  if (m.size < 0.11) return "조금 더 가까이 오십시오.";
+  if (Math.abs(m.roll - (good ? good.roll : 0)) > 8) return "고개가 옆으로 기울었습니다. 똑바로 세우십시오.";
+  if (good) {
+    if (m.nod - good.nod > 8) return "소리가 났을 때보다 고개를 숙였습니다. 조금 드십시오.";
+    if (good.nod - m.nod > 8) return "소리가 났을 때보다 고개를 들었습니다. 조금 숙이십시오.";
+    if (m.width / good.width < 0.93) return "소리가 났을 때보다 입술이 오므라졌습니다. 옆으로 펴십시오.";
+    if (m.width / good.width > 1.1) return "소리가 났을 때보다 입을 많이 당겼습니다. 힘을 조금 빼십시오.";
+    return "소리가 났을 때와 자세가 같습니다. 단소 각도만 조금씩 바꿔 보십시오.";
+  }
+  if (!base) return "정면을 보고 입을 편하게 다무십시오.";
+  if (m.open > 0.12) return "입이 많이 벌어졌습니다. 가운데만 작게 여십시오.";
+  if (m.width / base < 0.94) return "입술이 오므라졌습니다. 입꼬리를 옆으로 당기십시오.";
+  if (m.width / base < 1.04) return "살짝 웃듯이 입꼬리를 옆으로 당겨 보십시오.";
+  return "입 모양이 좋습니다. 이제 살살 부십시오.";
+}
+function loadScript(src) {
+  return new Promise((ok, no) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = () => no(new Error("load")); document.head.append(e); });
+}
+async function mirrorStart() {
+  const say = t => { if ($("mirrorSay")) $("mirrorSay").textContent = t; };
+  mirror.on = true;
+  mirror.points = null; mirror.base = []; mirror.advice = mirror.want = "";
+  if (mirror.goodFor !== state?.name) { mirror.good = null; mirror.goodFor = state?.name || ""; }
+  if (currentRestart) currentRestart();
+  try {
+    say("카메라를 켜는 중입니다.");
+    mirror.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    if (!mirror.on) { mirrorStop(); return; }
+    const v = mirror.video = document.createElement("video");
+    v.muted = v.playsInline = true;
+    v.setAttribute("playsinline", "");
+    v.srcObject = mirror.stream;
+    await v.play();
+    if (!mirror.mesh) {
+      say("입 모양을 볼 준비를 하고 있습니다. 처음에는 조금 걸립니다.");
+      if (typeof FaceMesh === "undefined") await loadScript("face/face_mesh.js");
+      const mesh = new FaceMesh({ locateFile: f => "face/" + f });
+      mesh.setOptions({ maxNumFaces: 1, refineLandmarks: true, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+      mesh.onResults(r => mirrorSee(r.multiFaceLandmarks?.[0] || null));
+      await mesh.initialize();
+      mirror.mesh = mesh;
+    }
+  } catch (e) {
+    const denied = e?.name === "NotAllowedError", none = e?.name === "NotFoundError";
+    mirrorStop();
+    if (currentRestart && screen === "sound") currentRestart();
+    if (screen === "sound") setStatus(denied ? "카메라가 허용되지 않아 거울 없이 진행합니다." : none ? "카메라를 찾지 못해 거울 없이 진행합니다." : "거울을 켜지 못했습니다. 거울 없이도 수련할 수 있습니다.", "hint");
+  }
+}
+function mirrorStop() {
+  mirror.on = false;
+  if (mirror.stream) mirror.stream.getTracks().forEach(t => t.stop());
+  mirror.stream = mirror.video = mirror.points = mirror.zoom = null;
+}
+function mirrorSee(L) {
+  if (!mirror.on || !mirror.video) return;
+  mirror.points = L;
+  const m = L ? poseOf(L, mirror.video.videoWidth, mirror.video.videoHeight) : null;
+  mirror.pose = m;
+  if (m && !mirror.toneSince && mirror.base.length < 8 && Math.abs(m.roll) < 12) mirror.base.push(m.width);
+  /* 음이 0.25초 넘게 이어진 순간의 자세를 '좋은 자세'로 기억 (숫자만, 화면을 떠나면 사라짐) */
+  if (m && mirror.toneSince && now() - mirror.toneSince > 250) {
+    const g = mirror.good;
+    mirror.good = g ? Object.fromEntries(Object.keys(m).map(k => [k, g[k] * 0.7 + m[k] * 0.3])) : m;
+  }
+  const text = mirror.toneSince ? "그 자세입니다. 그대로 기억하십시오." : poseAdvice(m, mirror.base.length >= 8 ? med(mirror.base) : 0, mirror.good);
+  if (text === mirror.want) mirror.wantN++; else { mirror.want = text; mirror.wantN = 1; }
+  if (mirror.wantN >= 2 || mirror.toneSince) mirror.advice = text;
+}
+function mirrorTone(kind, t) {     /* 소리 판정 결과를 거울에 알린다 */
+  if (kind === "tone") { if (!mirror.toneSince) mirror.toneSince = t; mirror.toneLast = t; }
+  else if (mirror.toneSince && t - mirror.toneLast > 200) mirror.toneSince = 0;
+}
+let mirrorNext = 0;
+function mirrorTick(t) {
+  if (!mirror.on || !mirror.video || !$("mirrorCanvas")) return;
+  const v = mirror.video, c = $("mirrorCanvas"), x = c.getContext("2d");
+  if (!v.videoWidth) return;
+  if (mirror.mesh && !mirror.busy && t > mirrorNext) {
+    mirror.busy = true;
+    const s = performance.now();
+    mirror.mesh.send({ image: v }).catch(() => {}).finally(() => {
+      mirror.busy = false;
+      const cost = performance.now() - s;      /* 느린 기기는 덜 자주 본다. 소리 판정이 먼저다 */
+      mirror.gap = clamp(cost * 2.2, 180, 900);
+      mirrorNext = performance.now() + mirror.gap;
+    });
+  }
+  const W = 480, H = Math.round(W * v.videoHeight / v.videoWidth);
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const L = mirror.points;
+  /* 입이 잘 보이게 얼굴을 따라 천천히 확대한다 */
+  let cx = W / 2, cy = H / 2, k = 1;
+  if (L) {
+    const eyeW = Math.hypot((L[263].x - L[33].x) * W, (L[263].y - L[33].y) * H);
+    k = clamp(W / (eyeW * 3), 1, 2.6);
+    cx = L[0].x * W; cy = L[0].y * H - eyeW * 0.15;
+  }
+  const z = mirror.zoom || (mirror.zoom = { cx, cy, k });
+  for (const [n, to] of [["cx", cx], ["cy", cy], ["k", k]]) z[n] += (to - z[n]) * 0.06;
+  const ox = clamp(z.cx, W / 2 / z.k, W - W / 2 / z.k), oy = clamp(z.cy, H / 2 / z.k, H - H / 2 / z.k), th = 1 / z.k;
+  x.save(); x.translate(W, 0); x.scale(-1, 1);
+  x.translate(W / 2, H / 2); x.scale(z.k, z.k); x.translate(-ox, -oy);
+  x.drawImage(v, 0, 0, W, H);
+  if (L) {
+    const at = i => [L[i].x * W, L[i].y * H], good = /좋습니다|그 자세|자세가 같/.test(mirror.advice), col = good ? "#8ff0cf" : "#ffcf7a";
+    const line = ids => { x.beginPath(); ids.forEach((id, k) => { const [a, b] = at(id); k ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke(); };
+    x.lineWidth = 4 * th; x.lineCap = x.lineJoin = "round"; x.strokeStyle = col; x.shadowColor = col; x.shadowBlur = 10;
+    line([61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291]);
+    x.shadowBlur = 0;
+    const [ax, ay] = at(61), [bx, by] = at(291), mx = (ax + bx) / 2, my = (ay + by) / 2, half = Math.hypot(bx - ax, by - ay) / 2;
+    const e1 = at(33), e2 = at(263), eye = Math.hypot(e2[0] - e1[0], e2[1] - e1[1]), ux = (e2[0] - e1[0]) / eye, uy = (e2[1] - e1[1]) / eye;
+    const want = mirror.good ? mirror.good.width * eye / 2 : mirror.base.length >= 8 ? med(mirror.base) * 1.08 * eye / 2 : 0;
+    if (want) {                                /* 입꼬리가 닿을 자리 */
+      x.strokeStyle = "rgba(255,255,255,.9)"; x.lineWidth = 3.5 * th;
+      for (const s of [-1, 1]) { const px = mx + s * want * ux, py = my + s * want * uy; x.beginPath(); x.moveTo(px + uy * eye * 0.14, py - ux * eye * 0.14); x.lineTo(px - uy * eye * 0.14, py + ux * eye * 0.14); x.stroke(); }
+    }
+    x.setLineDash([5 * th, 7 * th]); x.lineWidth = 2.5 * th; x.strokeStyle = "rgba(255,220,150,.8)";   /* 단소를 댈 가운데 선 */
+    x.beginPath(); x.moveTo(mx - uy * 8, my + ux * 8); x.lineTo(mx - uy * eye * 0.95, my + ux * eye * 0.95); x.stroke(); x.setLineDash([]);
+  }
+  x.restore();
+  const say = $("mirrorSay");
+  if (mirror.mesh && mirror.advice && say && say.textContent !== mirror.advice) say.textContent = mirror.advice;
+}
+function mirrorMarkup() {
+  return `<div class="mirror"><canvas id="mirrorCanvas" width="480" height="360" role="img" aria-label="내 얼굴이 비치는 거울"></canvas><p id="mirrorSay" role="status"></p><button type="button" class="small" id="mirrorOff">거울 끄기</button></div>`;
+}
+function bindMirror() {
+  if ($("mirrorOff")) $("mirrorOff").onclick = () => { mirrorStop(); if (currentRestart) currentRestart(); };
+  if ($("mirrorAsk")) $("mirrorAsk").onclick = () => { if (mirror.agreed) mirrorStart(); else $("mirrorDialog").showModal(); };
+}
+/* =====================================================================
    [소리 내기 수련] 1층: 배우기 → 첫 소리 세 번, 2층: 1·2·3초 이어 불기 → 기준음
    소리 크기만 보지 않고 '음'이 있는 소리인지, 바람 소리인지 구분한다.
    ===================================================================== */
@@ -2895,6 +3077,11 @@ function rawTone(t) {
 }
 /* 지금 나는 소리를 한 가지로 판정 */
 function hearBlow(t) {
+  const s = hearKind(t);
+  mirrorTone(s.kind, t);
+  return s;
+}
+function hearKind(t) {
   const { volume } = readAudio(t);
   showVolume(volume);
   if (volume < CONFIG.minVolume) return { kind: "quiet", hz: 0 };
@@ -2925,13 +3112,13 @@ function lessonPage() {
 function blowScreen({ f, task, title, dots, hint, sim, again }) {
   showPage("sound", `
     <div class="arena">
-      ${arenaHead(f.name, task, dots, `<button type="button" class="small" id="blowHelpBtn">소리가 안 나요</button>`)}
-      <div class="sound-grid">
+      ${arenaHead(f.name, task, dots, `<div class="row" style="flex-wrap:nowrap">${mirrorAllowed && !mirror.on ? `<button type="button" class="small jade-btn" id="mirrorAsk">거울 보기</button>` : ""}<button type="button" class="small" id="blowHelpBtn">소리가 안 나요</button></div>`)}
+      <div class="${mirror.on ? "mirror-grid" : ""}">${mirror.on ? mirrorMarkup() : ""}<div class="sound-grid">
         <h2>${title}</h2>
         ${ringMarkup(`<svg class="ico big" aria-hidden="true"><use href="#icoWind"/></svg><div class="hz" id="blowSec"></div>`, "息")}
         <div id="feedback" class="feedback" role="status">${micReady() ? hint : "먼저 마이크를 켜 주십시오."}</div>
         ${micReady() ? "" : micPanel()}
-      </div>
+      </div></div>
       ${testMode ? `<div class="sim-bar">
         <button class="primary small" id="simSound" type="button">단소 소리 내기</button>
         <button class="test-button small" id="simFlip" type="button">삑 소리 내기</button>
@@ -2939,6 +3126,7 @@ function blowScreen({ f, task, title, dots, hint, sim, again }) {
     </div>`, f.bgKey, f.bg);
   bindMic(again);
   $("blowHelpBtn").onclick = openBlowHelp;
+  bindMirror();
   if (testMode) {
     $("simSound").onclick = () => simulate(CONFIG.testBaseHz * 1.68, sim);
     $("simFlip").onclick = () => simulate(CONFIG.testBaseHz * 3.3, 900);
@@ -4577,6 +4765,17 @@ $("tourFloors").onclick = openTourDialog;
 $("tourClose").onclick = () => $("tourDialog").close();
 $("tourOff").onclick = () => setTour(false);
 $("tourSim").onchange = e => { $("tourDialog").close(); changeMode(e.target.checked); };
+$("mirrorNo").onclick = () => $("mirrorDialog").close();
+$("mirrorYes").onclick = () => { mirror.agreed = true; $("mirrorDialog").close(); mirrorStart(); };
+$("mirrorToggle").checked = mirrorAllowed;
+$("mirrorToggle").onchange = e => {
+  mirrorAllowed = e.target.checked;
+  try { localStorage.setItem(MIRROR_KEY, mirrorAllowed ? "1" : "0"); } catch {}
+  if (!mirrorAllowed) mirrorStop();
+  if (screen === "sound" && currentRestart) currentRestart();
+};
+document.addEventListener("visibilitychange", () => { if (document.hidden && mirror.on) { mirrorStop(); if (screen === "sound" && currentRestart) currentRestart(); } });
+window.addEventListener("pagehide", mirrorStop);
 $("bgmToggle").checked = bgmOn;
 $("bgmToggle").onchange = e => { bgmOn = e.target.checked; try { localStorage.setItem(BGM_KEY, bgmOn ? "1" : "0"); } catch {} bgmTick(); };
 $("towerQuickBtn").onclick = () => {
