@@ -968,101 +968,40 @@ document.addEventListener("click", e => {
 
 
 /* =====================================================================
-   [배경음악] 거문고풍 뜯는 소리 + 바람. 첫 화면·탑·대화에서만 울리고
-   마이크를 쓰는 화면에서는 꺼진다. 음원 파일 없이 직접 합성한다.
+   [배경음악] bgm.mp3(직접 만든 곡)를 첫 화면·탑·대화에서만 튼다.
+   마이크를 쓰는 화면에서는 꺼지고, 돌아오면 멈춘 자리부터 이어진다.
    ===================================================================== */
 const BGM_KEY = "danso_bgm_on";
 const BGM_KINDS = new Set(["title", "tower", "talk"]);
-const BGM_ROOT = 138.59, BGM_BEAT = 0.92, BGM_LEVEL = 0.95;
-const BGM_PHRASES = [
-  [[0, 0], [1.5, 7], [2, 10], [3, 7], [5, 5], [6, 3]],
-  [[0, 12], [1, 10], [1.5, 7], [3, 5], [4.5, 3], [5, 0]],
-  [[0, 0], [0.5, 0], [2, 3], [3, 5], [3.5, 3], [5, 0]],
-  [[0, 7], [1, 10], [2, 12], [3.5, 15], [4, 12], [6, 10]],
-  [[0, 5], [1.5, 7], [3, 3], [4, 0], [6, -5]],
-  [[0, -5], [1, 0], [3, 5], [3.5, 7], [5, 5]]
-];
-let bgmOn = true, bgm = null;
+const BGM_LEVEL = 0.22;
+let bgmOn = true, bgm = null, bgmBuf = null, bgmLoading = false, bgmPos = 0;
 try { bgmOn = localStorage.getItem(BGM_KEY) !== "0"; } catch {}
-const pluckCache = new Map();
-function pluckBuffer(ac, hz) {
-  const key = hz.toFixed(2) + "@" + ac.sampleRate;
-  if (pluckCache.has(key)) return pluckCache.get(key);
-  const sr = ac.sampleRate, n = Math.max(2, Math.round(sr / hz - 0.5)), len = Math.floor(sr * 4);
-  const buf = ac.createBuffer(1, len, sr), out = buf.getChannelData(0), line = new Float32Array(n);
-  let lp = 0, mean = 0;
-  for (let i = 0; i < n; i++) { lp += 0.5 * (Math.random() * 2 - 1 - lp); line[i] = lp; mean += lp / n; }
-  let peak = 0;
-  for (let i = 0; i < n; i++) { line[i] -= mean; peak = Math.max(peak, Math.abs(line[i])); }
-  const g = Math.pow(0.001, 1 / (hz * 5));
-  for (let i = 0, p = 0; i < len; i++) {
-    const q = p + 1 === n ? 0 : p + 1, v = line[p];
-    out[i] = v / peak * Math.min(1, (len - i) / (sr * 0.4));
-    line[p] = g * 0.5 * (v + line[q]);
-    p = q;
-  }
-  const made = { buf, rate: hz * (n + 0.5) / sr };
-  pluckCache.set(key, made);
-  return made;
-}
-function bgmBuild(ac, dest) {
-  const out = ac.createGain(), body = ac.createBiquadFilter(), wet = ac.createGain(), rev = ac.createConvolver();
-  body.type = "lowpass"; body.frequency.value = 2700; body.Q.value = 0.4;
-  const L = Math.floor(ac.sampleRate * 1.9), ir = ac.createBuffer(1, L, ac.sampleRate), d = ir.getChannelData(0);
-  for (let i = 0, s = 0; i < L; i++) { s += 0.35 * (Math.random() * 2 - 1 - s); d[i] = s * Math.exp(-4.6 * i / L); }
-  rev.buffer = ir; wet.gain.value = 0.55;
-  body.connect(out); body.connect(rev); rev.connect(wet); wet.connect(out); out.connect(dest);
-  const wind = ac.createBufferSource(), wf = ac.createBiquadFilter(), wg = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
-  const wl = ac.sampleRate * 6, wb = ac.createBuffer(1, wl, ac.sampleRate), w = wb.getChannelData(0), x = ac.sampleRate;
-  for (let i = 0; i < wl; i++) w[i] = Math.random() * 2 - 1;
-  for (let i = 0; i < x; i++) { const k = i / x; w[wl - x + i] = w[wl - x + i] * Math.sqrt(1 - k) + (i ? w[i] : 0) * Math.sqrt(k); }
-  wind.buffer = wb; wind.loop = true; wind.loopStart = 1;
-  wf.type = "bandpass"; wf.frequency.value = 420; wf.Q.value = 0.7; wg.gain.value = 0.014;
-  lfo.frequency.value = 0.07; lg.gain.value = 0.008;
-  lfo.connect(lg); lg.connect(wg.gain); wind.connect(wf); wf.connect(wg); wg.connect(out);
-  wind.start(); lfo.start();
-  return { ac, out, body, wind, lfo, next: 0, last: -1 };
-}
-function bgmPluck(b, hz, at, vel, bend) {
-  const { ac } = b, { buf, rate } = pluckBuffer(ac, hz), s = ac.createBufferSource(), g = ac.createGain();
-  s.buffer = buf;
-  s.playbackRate.setValueAtTime(rate, at);
-  if (bend) {   /* 농현: 줄을 눌러 천천히 떤다 */
-    const v = ac.createOscillator(), vg = ac.createGain();
-    v.frequency.value = 4.3;
-    vg.gain.setValueAtTime(0, at + 0.25);
-    vg.gain.linearRampToValueAtTime(rate * 0.013, at + 0.8);
-    v.connect(vg); vg.connect(s.playbackRate); v.start(at); v.stop(at + 3.5);
-  }
-  g.gain.setValueAtTime(vel, at);
-  s.connect(g); g.connect(b.body); s.start(at);
-}
-function bgmPhrase(b, at) {
-  let k;
-  do { k = Math.random() * BGM_PHRASES.length | 0; } while (k === b.last);
-  b.last = k;
-  BGM_PHRASES[k].forEach(([beat, semi], i, all) => {
-    const gap = (all[i + 1] ? all[i + 1][0] : 8) - beat;
-    bgmPluck(b, BGM_ROOT * Math.pow(2, semi / 12), at + beat * BGM_BEAT + Math.random() * 0.03, i ? 0.2 + Math.random() * 0.06 : 0.3, gap >= 1.5);
-  });
-  if (Math.random() < 0.55) [[6.5, 24], [7, 22]].forEach(([beat, semi]) => bgmPluck(b, BGM_ROOT * Math.pow(2, semi / 12), at + beat * BGM_BEAT, 0.07, false));
-  return at + 8 * BGM_BEAT;
+async function bgmLoad(ac) {
+  bgmLoading = true;          /* 실패해도 다시 시도하지 않는다. 음악 없이 진행 */
+  try { bgmBuf = await ac.decodeAudioData(await (await fetch("bgm.mp3")).arrayBuffer()); bgmTick(); } catch {}
 }
 function bgmTick() {
   const want = bgmOn && soundEnabled && !document.hidden && BGM_KINDS.has(document.body.dataset.kind) && playCtx?.state === "running";
+  if (want && !bgmBuf) { if (!bgmLoading) bgmLoad(playCtx); return; }
   if (want && !bgm) {
-    bgm = bgmBuild(playCtx, playCtx.destination);
-    bgm.out.gain.setValueAtTime(0.0001, playCtx.currentTime);
-    bgm.out.gain.linearRampToValueAtTime(BGM_LEVEL, playCtx.currentTime + 2.5);
-    bgm.next = playCtx.currentTime + 0.6;
+    const ac = playCtx, src = ac.createBufferSource(), out = ac.createGain(), t = ac.currentTime;
+    src.buffer = bgmBuf;
+    src.loop = true;
+    out.gain.setValueAtTime(0, t);
+    out.gain.linearRampToValueAtTime(BGM_LEVEL, t + 1.6);
+    src.connect(out);
+    out.connect(ac.destination);
+    src.start(t, bgmPos);
+    bgm = { ac, src, out, from: t - bgmPos };
   } else if (!want && bgm) {
-    const b = bgm, t = b.ac.currentTime;
+    const { ac, src, out, from } = bgm, t = ac.currentTime;
     bgm = null;
-    b.out.gain.cancelScheduledValues(t);
-    b.out.gain.setTargetAtTime(0, t, 0.07);
-    setTimeout(() => { try { b.wind.stop(); b.lfo.stop(); } catch {} b.out.disconnect(); }, 450);
+    bgmPos = (t - from) % bgmBuf.duration;
+    out.gain.cancelScheduledValues(t);
+    out.gain.setValueAtTime(out.gain.value, t);
+    out.gain.linearRampToValueAtTime(0, t + 0.3);
+    src.stop(t + 0.35);
   }
-  if (bgm && bgm.next < bgm.ac.currentTime + 2) bgm.next = bgmPhrase(bgm, Math.max(bgm.next, bgm.ac.currentTime + 0.1));
 }
 setInterval(bgmTick, 400);
 
@@ -2022,9 +1961,9 @@ function scheduleTone(run, hz, start, length, level, isPreview) {
   band.Q.value = 0.9;
   const nGain = playCtx.createGain();
   nGain.gain.setValueAtTime(0, start);
-  nGain.gain.linearRampToValueAtTime(level * 0.55, start + attack * 0.8);
-  nGain.gain.linearRampToValueAtTime(level * 0.17, start + attack + 0.18);
-  nGain.gain.setValueAtTime(level * 0.17, Math.max(start + attack + 0.18, end - release));
+  nGain.gain.linearRampToValueAtTime(level * 0.16, start + attack * 0.8);
+  nGain.gain.linearRampToValueAtTime(level * 0.06, start + attack + 0.18);
+  nGain.gain.setValueAtTime(level * 0.06, Math.max(start + attack + 0.18, end - release));
   nGain.gain.linearRampToValueAtTime(0, end);
   noise.connect(band);
   band.connect(nGain);
