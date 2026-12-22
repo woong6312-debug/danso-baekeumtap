@@ -973,12 +973,12 @@ document.addEventListener("click", e => {
    ===================================================================== */
 const BGM_KEY = "danso_bgm_on";
 const BGM_KINDS = new Set(["title", "tower", "talk"]);
-const BGM_LEVEL = 0.22;
+const BGM_LEVEL = 0.12;
 let bgmOn = true, bgm = null, bgmBuf = null, bgmLoading = false, bgmPos = 0;
 try { bgmOn = localStorage.getItem(BGM_KEY) !== "0"; } catch {}
 async function bgmLoad(ac) {
   bgmLoading = true;          /* 실패해도 다시 시도하지 않는다. 음악 없이 진행 */
-  try { bgmBuf = await ac.decodeAudioData(await (await fetch("bgm.mp3")).arrayBuffer()); bgmTick(); } catch {}
+  try { bgmBuf = await ac.decodeAudioData(await (await fetch("bgm.mp3?v=2")).arrayBuffer()); bgmTick(); } catch {}
 }
 function bgmTick() {
   const want = bgmOn && soundEnabled && !document.hidden && BGM_KINDS.has(document.body.dataset.kind) && playCtx?.state === "running";
