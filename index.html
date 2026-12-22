@@ -762,6 +762,7 @@ dialog .box{width:100%;border-top:.1rem solid rgba(60,38,14,.35);padding-top:1re
     </div>
 
     <label class="dlg-check"><input type="checkbox" id="testToggle"> 체험 모드 (마이크 없이 단추로 소리 내기)</label>
+    <label class="dlg-check"><input type="checkbox" id="bgmToggle"> 배경음악 (첫 화면·탑·대화 장면)</label>
 
     <div class="box stack" id="teacherSkipSection">
       <h3>층 건너뛰기 (교사용)</h3>
@@ -946,6 +947,106 @@ function sfx(kind) {
 document.addEventListener("click", e => {
   if (e.target.closest("button,label.tool") && !MIC_SCREENS.has(screen)) sfx("tap");
 }, true);
+
+
+/* =====================================================================
+   [배경음악] 거문고풍 뜯는 소리 + 바람. 첫 화면·탑·대화에서만 울리고
+   마이크를 쓰는 화면에서는 꺼진다. 음원 파일 없이 직접 합성한다.
+   ===================================================================== */
+const BGM_KEY = "danso_bgm_on";
+const BGM_KINDS = new Set(["title", "tower", "talk"]);
+const BGM_ROOT = 138.59, BGM_BEAT = 0.92, BGM_LEVEL = 0.95;
+const BGM_PHRASES = [
+  [[0, 0], [1.5, 7], [2, 10], [3, 7], [5, 5], [6, 3]],
+  [[0, 12], [1, 10], [1.5, 7], [3, 5], [4.5, 3], [5, 0]],
+  [[0, 0], [0.5, 0], [2, 3], [3, 5], [3.5, 3], [5, 0]],
+  [[0, 7], [1, 10], [2, 12], [3.5, 15], [4, 12], [6, 10]],
+  [[0, 5], [1.5, 7], [3, 3], [4, 0], [6, -5]],
+  [[0, -5], [1, 0], [3, 5], [3.5, 7], [5, 5]]
+];
+let bgmOn = true, bgm = null;
+try { bgmOn = localStorage.getItem(BGM_KEY) !== "0"; } catch {}
+const pluckCache = new Map();
+function pluckBuffer(ac, hz) {
+  const key = hz.toFixed(2) + "@" + ac.sampleRate;
+  if (pluckCache.has(key)) return pluckCache.get(key);
+  const sr = ac.sampleRate, n = Math.max(2, Math.round(sr / hz - 0.5)), len = Math.floor(sr * 4);
+  const buf = ac.createBuffer(1, len, sr), out = buf.getChannelData(0), line = new Float32Array(n);
+  let lp = 0, mean = 0;
+  for (let i = 0; i < n; i++) { lp += 0.5 * (Math.random() * 2 - 1 - lp); line[i] = lp; mean += lp / n; }
+  let peak = 0;
+  for (let i = 0; i < n; i++) { line[i] -= mean; peak = Math.max(peak, Math.abs(line[i])); }
+  const g = Math.pow(0.001, 1 / (hz * 5));
+  for (let i = 0, p = 0; i < len; i++) {
+    const q = p + 1 === n ? 0 : p + 1, v = line[p];
+    out[i] = v / peak * Math.min(1, (len - i) / (sr * 0.4));
+    line[p] = g * 0.5 * (v + line[q]);
+    p = q;
+  }
+  const made = { buf, rate: hz * (n + 0.5) / sr };
+  pluckCache.set(key, made);
+  return made;
+}
+function bgmBuild(ac, dest) {
+  const out = ac.createGain(), body = ac.createBiquadFilter(), wet = ac.createGain(), rev = ac.createConvolver();
+  body.type = "lowpass"; body.frequency.value = 2700; body.Q.value = 0.4;
+  const L = Math.floor(ac.sampleRate * 1.9), ir = ac.createBuffer(1, L, ac.sampleRate), d = ir.getChannelData(0);
+  for (let i = 0, s = 0; i < L; i++) { s += 0.35 * (Math.random() * 2 - 1 - s); d[i] = s * Math.exp(-4.6 * i / L); }
+  rev.buffer = ir; wet.gain.value = 0.55;
+  body.connect(out); body.connect(rev); rev.connect(wet); wet.connect(out); out.connect(dest);
+  const wind = ac.createBufferSource(), wf = ac.createBiquadFilter(), wg = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
+  const wl = ac.sampleRate * 6, wb = ac.createBuffer(1, wl, ac.sampleRate), w = wb.getChannelData(0), x = ac.sampleRate;
+  for (let i = 0; i < wl; i++) w[i] = Math.random() * 2 - 1;
+  for (let i = 0; i < x; i++) { const k = i / x; w[wl - x + i] = w[wl - x + i] * Math.sqrt(1 - k) + (i ? w[i] : 0) * Math.sqrt(k); }
+  wind.buffer = wb; wind.loop = true; wind.loopStart = 1;
+  wf.type = "bandpass"; wf.frequency.value = 420; wf.Q.value = 0.7; wg.gain.value = 0.014;
+  lfo.frequency.value = 0.07; lg.gain.value = 0.008;
+  lfo.connect(lg); lg.connect(wg.gain); wind.connect(wf); wf.connect(wg); wg.connect(out);
+  wind.start(); lfo.start();
+  return { ac, out, body, wind, lfo, next: 0, last: -1 };
+}
+function bgmPluck(b, hz, at, vel, bend) {
+  const { ac } = b, { buf, rate } = pluckBuffer(ac, hz), s = ac.createBufferSource(), g = ac.createGain();
+  s.buffer = buf;
+  s.playbackRate.setValueAtTime(rate, at);
+  if (bend) {   /* 농현: 줄을 눌러 천천히 떤다 */
+    const v = ac.createOscillator(), vg = ac.createGain();
+    v.frequency.value = 4.3;
+    vg.gain.setValueAtTime(0, at + 0.25);
+    vg.gain.linearRampToValueAtTime(rate * 0.013, at + 0.8);
+    v.connect(vg); vg.connect(s.playbackRate); v.start(at); v.stop(at + 3.5);
+  }
+  g.gain.setValueAtTime(vel, at);
+  s.connect(g); g.connect(b.body); s.start(at);
+}
+function bgmPhrase(b, at) {
+  let k;
+  do { k = Math.random() * BGM_PHRASES.length | 0; } while (k === b.last);
+  b.last = k;
+  BGM_PHRASES[k].forEach(([beat, semi], i, all) => {
+    const gap = (all[i + 1] ? all[i + 1][0] : 8) - beat;
+    bgmPluck(b, BGM_ROOT * Math.pow(2, semi / 12), at + beat * BGM_BEAT + Math.random() * 0.03, i ? 0.2 + Math.random() * 0.06 : 0.3, gap >= 1.5);
+  });
+  if (Math.random() < 0.55) [[6.5, 24], [7, 22]].forEach(([beat, semi]) => bgmPluck(b, BGM_ROOT * Math.pow(2, semi / 12), at + beat * BGM_BEAT, 0.07, false));
+  return at + 8 * BGM_BEAT;
+}
+function bgmTick() {
+  const want = bgmOn && soundEnabled && !document.hidden && BGM_KINDS.has(document.body.dataset.kind) && playCtx?.state === "running";
+  if (want && !bgm) {
+    bgm = bgmBuild(playCtx, playCtx.destination);
+    bgm.out.gain.setValueAtTime(0.0001, playCtx.currentTime);
+    bgm.out.gain.linearRampToValueAtTime(BGM_LEVEL, playCtx.currentTime + 2.5);
+    bgm.next = playCtx.currentTime + 0.6;
+  } else if (!want && bgm) {
+    const b = bgm, t = b.ac.currentTime;
+    bgm = null;
+    b.out.gain.cancelScheduledValues(t);
+    b.out.gain.setTargetAtTime(0, t, 0.07);
+    setTimeout(() => { try { b.wind.stop(); b.lfo.stop(); } catch {} b.out.disconnect(); }, 450);
+  }
+  if (bgm && bgm.next < bgm.ac.currentTime + 2) bgm.next = bgmPhrase(bgm, Math.max(bgm.next, bgm.ac.currentTime + 0.1));
+}
+setInterval(bgmTick, 400);
 
 /* ── 먹 장면 전환: 붓이 화면을 덮은 순간 다음 장면으로 바꾼다 ── */
 let inkBusy = false, inkInside = false;
@@ -1136,6 +1237,7 @@ let queuedMelody = "";
 function queueMelody(kind) { queuedMelody = kind; }
 function afterPage(name, bgKey) {
   document.body.dataset.kind = KIND[name] || "paper";
+  bgmTick();
   document.body.classList.toggle("testing", testMode);
   stage.dataset.screen = name;
   if (fx.scene !== bgKey) { fx.scene = bgKey; seedMotes(); }
@@ -1922,6 +2024,7 @@ async function performSound(kind, customHz = 0) {
 $("soundToggle").addEventListener("change", () => {
   soundEnabled = $("soundToggle").checked;
   try { localStorage.setItem(AUDIO_PREF_KEY, soundEnabled ? "1" : "0"); } catch {}
+  bgmTick();
   if (!soundEnabled) stopPlaybackAudio();
   else unlockPlayAudio();
   updateSoundUI();
@@ -3819,7 +3922,7 @@ function songResultPage(song, results, blob, wantedRecord) {
     const ext = /mp4|m4a|aac/.test(blob.type) ? "m4a" : /ogg/.test(blob.type) ? "ogg" : "webm";
     recHTML = `<div class="box stack">
       <h3>내 연주 다시 듣기</h3>
-      <audio controls src="${songRecUrl}" style="width:100%"></audio>
+      <audio controls id="songAudio" src="${songRecUrl}" style="width:100%"></audio>
       <a class="rec-save small-text" href="${songRecUrl}" download="${escapeHTML(state.name)}-${song.name}.${ext}">내 기기에 파일로 저장하기</a>
       <p class="small-text muted">이 녹음은 서버로 전송되지 않으며, 이 화면을 벗어나면 사라집니다.</p>
     </div>`;
@@ -3842,6 +3945,12 @@ function songResultPage(song, results, blob, wantedRecord) {
       </div>
     </div>
   `, "bg6", "bg6.webp");
+  const au = $("songAudio");
+  if (au) au.onloadedmetadata = () => {   /* 녹음 파일에 길이 정보가 없는 브라우저 보정 */
+    if (au.duration !== Infinity) return;
+    au.ontimeupdate = () => { au.ontimeupdate = null; au.currentTime = 0; };
+    au.currentTime = 1e7;
+  };
   $("songAgainBtn").onclick = () => { revokeSongUrl(); runSong(song, !!wantedRecord); };
   $("songMenuBtn").onclick = () => songMenuPage();
 }
@@ -4068,6 +4177,8 @@ function changeMode(enabled) {
 }
 $("testToggle").addEventListener("change", e => changeMode(e.target.checked));
 $("modeBanner").onclick = () => changeMode(false);
+$("bgmToggle").checked = bgmOn;
+$("bgmToggle").onchange = e => { bgmOn = e.target.checked; try { localStorage.setItem(BGM_KEY, bgmOn ? "1" : "0"); } catch {} bgmTick(); };
 $("towerQuickBtn").onclick = () => {
   if (!state) return;
   save();
