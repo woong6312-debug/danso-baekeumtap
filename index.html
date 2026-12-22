@@ -12,8 +12,8 @@
    - 주소 뒤에 ?debug 를 붙이면 탑 화면을 클릭해 좌표를 바로 확인할 수 있습니다.
    ===================================================================== */
 const TOWER_FLOORS = [
-  { floor: 1, x: 51, y: 73, name: "1층 · 소리 문턱",   bg: "bg1.webp", bgKey: "bg1", masterId: "master1", taskLabel: "마이크 점검 · 기준음 보정" },
-  { floor: 2, x: 51, y: 64, name: "2층 · 첫 숨결",     bg: "bg1.webp", bgKey: "bg1", masterId: "master1", taskLabel: "첫 소리 이어 내기" },
+  { floor: 1, x: 51, y: 73, name: "1층 · 소리 문턱",   bg: "bg1.webp", bgKey: "bg1", masterId: "master1", taskLabel: "소리 내는 법 배우기 · 첫 소리" },
+  { floor: 2, x: 51, y: 64, name: "2층 · 첫 숨결",     bg: "bg1.webp", bgKey: "bg1", masterId: "master1", taskLabel: "3초 이어 불기 · 기준음 맞추기" },
   { floor: 3, x: 51, y: 55, name: "3층 · 대숲 읽기",   bg: "bg2.webp", bgKey: "bg2", masterId: "master2", taskLabel: "운지법 · 그림 보고 음 찾기" },
   { floor: 4, x: 51, y: 49, name: "4층 · 대숲 짚기",   bg: "bg2.webp", bgKey: "bg2", masterId: "master2", taskLabel: "운지법 · 음 보고 운지 만들기" },
   { floor: 5, x: 51, y: 42, name: "5층 · 폭포 다짐",   bg: "bg3.webp", bgKey: "bg3", masterId: "master2", taskLabel: "운지법 · 오답 집중 복습" },
@@ -66,12 +66,12 @@ const FLOOR_DIALOGUES = {
   1: {
     intro: [
       "백음탑에 오신 것을 환영합니다. 저는 첫 관문을 지키는 숨결 고수 여울입니다.",
-      "탑에 오르기 전, 먼저 자신의 단소 소리를 살피는 것이 순서입니다.",
-      "마이크를 점검하고 기준음 ‘중’을 고르게 불어 내 단소의 바탕을 세워 보십시오."
+      "단소는 힘으로 부는 악기가 아닙니다. 입술과 김의 길이 맞으면 저절로 울립니다.",
+      "입 모양부터 차근차근 익혀, 첫 소리를 세 번 울려 보십시오."
     ],
     pass: [
-      "맑고 고른 기준음이 잡혔습니다.",
-      "이제 내 단소가 내는 음의 기준이 분명해졌으니, 2층으로 오르셔도 좋습니다."
+      "단소가 울렸습니다. 가장 어려운 문턱을 넘으셨습니다.",
+      "방금 그 입 모양을 잊지 마십시오. 2층에서는 이 소리를 길게 이어 보겠습니다."
     ],
     fail: [
       "아직 기준음이 충분히 자리 잡지 못했습니다.",
@@ -80,8 +80,8 @@ const FLOOR_DIALOGUES = {
   },
   2: {
     intro: [
-      "기준을 세웠으니 이제 숨을 길게 잇는 수련입니다.",
-      "음높이에 얽매이지 말고, 흔들림 없는 첫 소리를 0.5초 이상 이어 보십시오.",
+      "소리를 냈으니 이제 숨을 길게 잇는 수련입니다.",
+      "1초, 2초, 3초. 가늘게 내보낼수록 소리는 길어집니다. 그다음 ‘중’으로 기준음을 세우십시오.",
       "이 관문을 통과하면 첫 번째 비급을 드리겠습니다."
     ],
     pass: [
@@ -635,6 +635,24 @@ dialog .box{width:100%;border-top:.1rem solid rgba(60,38,14,.35);padding-top:1re
 @media (orientation:portrait){.tour .avatar-meta,#tourBar span{display:none}#tourBar{left:42%}}
 @media (orientation:landscape){.scroll-panel .stack.full{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:.6rem 1.2rem}}
 
+/* 소리 내기 수련 */
+#stage[data-screen=lesson] .scroll-panel{max-width:74rem;gap:.8rem}
+.lesson-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6rem;width:100%}
+.lesson-grid figure{margin:0;display:grid;align-content:start;gap:.7rem}
+.lesson-grid svg{display:block;width:100%;height:auto;max-height:17rem}
+.lesson-grid h3{font-size:1.6rem;margin-bottom:.25rem}.lesson-grid p{font-size:1.08rem;line-height:1.5}
+#blowHelp{max-width:min(56rem,94vw)}#blowHelp .lesson-grid h3{font-size:1.2rem}#blowHelp .lesson-grid p{display:none}#blowHelp .lesson-grid svg{max-height:9rem}#blowHelp figure{text-align:center}
+#blowHelpList{width:100%}#blowHelpList details{border-bottom:1px solid rgba(60,38,14,.3)}#blowHelpList summary{font-family:var(--head);font-size:1.4rem;padding:.55rem .3rem;cursor:pointer}#blowHelpList p{padding:0 .3rem .8rem 1.6rem;font-size:1.12rem;color:var(--paper-soft)}#blowHelpArt{width:100%}
+#blowSec{font-family:var(--head);font-size:1.7rem;color:var(--gold);min-height:1.2em}
+/* 박자 연주 */
+.rhythm-grid{display:grid;grid-template-columns:20rem minmax(0,1fr);gap:1rem;align-items:center;min-height:0}
+.rhythm-grid .flute{--fh:28rem}
+.rhythm-main{display:grid;gap:.8rem;justify-items:center}
+.rhythm-lane{position:relative;width:100%;height:24rem;background:linear-gradient(90deg,rgba(5,8,12,.82),rgba(5,8,12,.5));-webkit-mask:linear-gradient(90deg,#000 92%,transparent);mask:linear-gradient(90deg,#000 92%,transparent)}
+.rhythm-lane canvas{width:100%;height:100%;display:block}
+.count{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--brush);font-size:11rem;color:#fff4da;text-shadow:0 0 2rem rgba(255,170,60,.9);pointer-events:none}
+@media (orientation:portrait){.rhythm-grid{grid-template-columns:1fr;align-content:space-evenly}.rhythm-main{grid-row:1}.rhythm-grid .flute{--fh:24rem}.testing .rhythm-grid .flute{--fh:21rem}.lesson-grid{grid-template-columns:1fr;gap:.8rem}.lesson-grid figure{grid-template-columns:18rem 1fr;align-items:center;text-align:left}#blowHelp .lesson-grid{grid-template-columns:repeat(3,1fr)}#blowHelp .lesson-grid figure{grid-template-columns:1fr;text-align:center}}
+
 </style>
 </head>
 
@@ -798,6 +816,15 @@ dialog .box{width:100%;border-top:.1rem solid rgba(60,38,14,.35);padding-top:1re
   </form>
 </dialog>
 
+<dialog id="blowHelp" aria-labelledby="blowHelpTitle">
+  <div class="stack">
+    <h2 id="blowHelpTitle">어떤 점이 어렵습니까</h2>
+    <div id="blowHelpList"></div>
+    <div id="blowHelpArt"></div>
+    <button type="button" class="primary" id="blowHelpClose">다시 불어 보기</button>
+  </div>
+</dialog>
+
 <dialog id="tourDialog" aria-labelledby="tourTitle">
   <div class="stack">
     <h2 id="tourTitle">어느 단계를 볼까요</h2>
@@ -922,8 +949,8 @@ function syncPause() {
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const HANJA = ["仲", "林", "無", "黃", "太"];
 const fx = { vol: 0, hold: 0, ok: false, heard: false, scene: "bg1" };
-const KIND = { start: "title", tower: "tower", dialogue: "talk", micCheck: "arena", calibration: "arena", sound: "arena", quiz: "arena", play: "arena" };
-const MIC_SCREENS = new Set(["micCheck", "calibration", "sound", "play"]);
+const KIND = { lesson: "paper", rhythm: "arena", start: "title", tower: "tower", dialogue: "talk", micCheck: "arena", calibration: "arena", sound: "arena", quiz: "arena", play: "arena" };
+const MIC_SCREENS = new Set(["micCheck", "calibration", "sound", "play", "rhythm"]);
 
 /* ── 효과음: 북, 징, 목탁, 붓 소리를 직접 합성 ── */
 function sfx(kind) {
@@ -1233,7 +1260,7 @@ function quizFx(correct) {
 let tour = false;
 let tourNext = null;          /* 지금 단계를 넘기는 방법. 수련 화면이 스스로 등록한다 */
 const TOUR_NAME = "둘러보기";
-const TOUR_STAGES = new Set(["micCheck", "calibration", "sound", "quiz", "play", "playFeedback"]);
+const TOUR_STAGES = new Set(["micCheck", "calibration", "sound", "quiz", "play", "playFeedback", "rhythm"]);
 
 function jumpToFloor(target) {
   state.tower.currentFloor = target;
@@ -2642,7 +2669,7 @@ function runFloor1MicCheck() {
         ${ringMarkup(`<svg class="ico big" aria-hidden="true"><use href="#icoWind"/></svg>`, "息")}
         <div id="feedback" class="feedback" role="status">${micReady() ? "단소를 불어 소리를 확인해 보십시오." : "먼저 마이크를 켜 주십시오."}</div>
         ${micReady() ? `<div class="sound-meters">${volumeMarkup()}</div>` : micPanel()}
-        <button class="primary wide" id="checkNext" type="button" ${micReady() ? "" : "hidden"}>기준음 맞추러 가기 ${ico("icoArrow")}</button>
+        <button class="primary wide" id="checkNext" type="button" ${micReady() ? "" : "hidden"}>소리 내는 법 배우기 ${ico("icoArrow")}</button>
       </div>
       <div class="sim-bar" ${testMode ? "" : "hidden"}>
         ${testMode ? `<button class="test-button" id="checkSound" type="button">단소 소리 내기 (체험)</button>` : ""}
@@ -2652,7 +2679,7 @@ function runFloor1MicCheck() {
   `, f.bgKey, f.bg);
 
   bindMic(runFloor1MicCheck);
-  $("checkNext").onclick = () => runCalibrationChallenge(1);
+  $("checkNext").onclick = () => lessonPage();
   if (testMode) {
     $("checkSound").onclick = () => simulate(CONFIG.testBaseHz, 1400);
     $("simDropBtn").onclick = () => disconnectMic("마이크가 끊긴 상황입니다.");
@@ -2747,7 +2774,7 @@ function showCalibratedResult(originFloor, onCompleteOverride) {
 
   showPage("calibrated", `
     <div class="scroll-panel challenge-shell center">
-      <div class="plaque">${originFloor}층 결과 · 기준음 보정 완료</div>
+      <div class="plaque">기준음 맞추기 완료</div>
       <div class="result-stamp">성공</div>
       <h2>내 단소의 기준음을 찾았습니다</h2>
       <div class="box stack" style="max-width:480px;margin:0 auto">
@@ -2758,7 +2785,7 @@ function showCalibratedResult(originFloor, onCompleteOverride) {
       ${nearEdge ? `<div class="notice" role="alert">기준음이 설정 범위 끝에 가깝습니다. 한 옥타브 높거나 낮게 들렸을 수 있으니 ‘중’ 운지를 확인하고 다시 불어 보기를 권장합니다.</div>` : ""}
       <div class="stack full">
         <button class="${nearEdge ? "jade-btn" : "primary"} wide" id="calDoneBtn" type="button">
-          ${onCompleteOverride ? "수련으로 돌아가기" : "1층 관문 마치기"} ${ico("icoArrow")}
+          ${"계속하기"} ${ico("icoArrow")}
         </button>
         <button class="${nearEdge ? "primary" : ""} wide" id="recalBtn" type="button">기준음 다시 불어 보기</button>
       </div>
@@ -2780,67 +2807,232 @@ function showCalibratedResult(originFloor, onCompleteOverride) {
 /* =====================================================================
    [13] 2층: 첫 소리 내기 (음량 유지 → 제1비급 획득)
    ===================================================================== */
-function runFloor2Sound() {
-  const f = TOWER_FLOORS[1];
+/* =====================================================================
+   [소리 내기 수련] 1층: 배우기 → 첫 소리 세 번, 2층: 1·2·3초 이어 불기 → 기준음
+   소리 크기만 보지 않고 '음'이 있는 소리인지, 바람 소리인지 구분한다.
+   ===================================================================== */
+const TONE_MIN_HZ = 350, TONE_FLIP_HZ = 1050, TONE_MAX_HZ = 2100;
+const FIRST_TONE_MS = 450, FIRST_TONE_TIMES = 3, LONG_GOALS = [1000, 2000, 3000];
+
+const ART_DEFS = `<defs>
+  <linearGradient id="lsSkin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d3b4"/><stop offset="1" stop-color="#d9a57c"/></linearGradient>
+  <linearGradient id="lsLip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9695a"/><stop offset="1" stop-color="#a8483e"/></linearGradient>
+  <linearGradient id="lsBam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5d25"/><stop offset=".35" stop-color="#e6bd77"/><stop offset="1" stop-color="#7a4e1c"/></linearGradient>
+  <marker id="lsArr" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#1f7a63"/></marker></defs>`;
+/* ① 입술: 옆으로 펴기 (오므린 입은 틀린 예) */
+const ART_LIPS = `<svg viewBox="0 0 260 190" role="img" aria-label="입술을 옆으로 펴고 가운데만 작게 연 모양">${ART_DEFS}
+  <ellipse cx="130" cy="84" rx="112" ry="76" fill="url(#lsSkin)" stroke="#3a2415" stroke-width="2.500"/>
+  <path d="M110 22q-6 16-14 20 12 10 34 8 22 2 34-8-8-4-14-20" fill="none" stroke="#a8724c" stroke-width="2.500" stroke-linecap="round"/>
+  <path d="M52 88C80 74 104 70 118 74q12 5 24 0c14-4 38 0 66 14-26 6-50 7-78 7s-52-1-78-7Z" fill="url(#lsLip)" stroke="#5d211a" stroke-width="2"/>
+  <path d="M52 88c26 6 50 7 78 7s52-1 78-7c-22 22-48 30-78 30S74 110 52 88Z" fill="url(#lsLip)" stroke="#5d211a" stroke-width="2"/>
+  <ellipse cx="130" cy="94" rx="13" ry="4.500" fill="#2a0d0a"/>
+  <path d="M44 80c-6 5-6 12-2 18M216 80c6 5 6 12 2 18" fill="none" stroke="#a8724c" stroke-width="2.500" stroke-linecap="round"/>
+  <path d="M96 128H54" stroke="#1f7a63" stroke-width="5" marker-end="url(#lsArr)"/><path d="M164 128h42" stroke="#1f7a63" stroke-width="5" marker-end="url(#lsArr)"/>
+  <g transform="translate(206 138)"><circle cx="24" cy="22" r="24" fill="url(#lsSkin)" stroke="#3a2415" stroke-width="2"/><circle cx="24" cy="23" r="11" fill="url(#lsLip)" stroke="#5d211a" stroke-width="1.500"/><circle cx="24" cy="23" r="4.500" fill="#2a0d0a"/><path d="M6 4 42 40M42 4 6 40" stroke="#b1301f" stroke-width="4.500" stroke-linecap="round"/></g></svg>`;
+/* ② 대기: 아랫입술 가운데에 단소 끝, U자 홈은 바깥쪽 */
+const ART_PLACE = `<svg viewBox="0 0 260 190" role="img" aria-label="단소 윗부분을 아랫입술 가운데에 대고 홈이 바깥을 보게 한 모양">
+  <ellipse cx="130" cy="58" rx="112" ry="70" fill="url(#lsSkin)" stroke="#3a2415" stroke-width="2.500"/>
+  <path d="M112 4q-6 12-13 16 10 9 31 8 21 1 31-8-7-4-13-16" fill="none" stroke="#a8724c" stroke-width="2.500" stroke-linecap="round"/>
+  <path d="M52 62C80 48 104 44 118 48q12 5 24 0c14-4 38 0 66 14-26 6-50 7-78 7s-52-1-78-7Z" fill="url(#lsLip)" stroke="#5d211a" stroke-width="2"/>
+  <path d="M52 62c26 6 50 7 78 7s52-1 78-7c-22 20-48 27-78 27S74 82 52 62Z" fill="url(#lsLip)" stroke="#5d211a" stroke-width="2"/>
+  <ellipse cx="130" cy="68" rx="13" ry="4" fill="#2a0d0a"/>
+  <path d="M102 86V190H158V86Z" fill="url(#lsBam)" stroke="#3b230c" stroke-width="2.500"/>
+  <ellipse cx="130" cy="86" rx="28" ry="7.500" fill="#4a2f12" stroke="#3b230c" stroke-width="2.500"/>
+  <path d="M116 90q0 24 14 24t14-24q-14 5-28 0Z" fill="#1c0f05" stroke="#f0d49a" stroke-width="2.500"/>
+  <path d="M103 150q27 8 54 0" fill="none" stroke="#6d431a" stroke-width="3"/>
+  <path d="M130 30V190" stroke="#1f7a63" stroke-width="2" stroke-dasharray="5 6" opacity=".75"/>
+  <path d="M196 146 154 112" stroke="#1f7a63" stroke-width="4" marker-end="url(#lsArr)"/><text x="200" y="160" font-family="Head,serif" font-size="21" fill="#1f5e4c">홈</text></svg>`;
+/* ③ 불기: 옆모습. 단소는 45도쯤, 김은 아래쪽 홈으로 */
+const ART_BLOW = `<svg viewBox="0 0 260 190" role="img" aria-label="옆모습. 단소를 비스듬히 들고 김을 아래쪽 홈으로 보내는 모양">
+  <path d="M0 0H84C96 10 100 22 99 34 98 41 101 45 107 52 113 59 121 66 121 70 121 75 112 76 107 76 105 80 107 83 111 86 116 89 116 93 109 95 115 98 117 103 111 107 105 110 106 114 107 119 107 131 94 138 78 140 68 142 62 150 60 162L62 190H0Z" fill="url(#lsSkin)" stroke="#3a2415" stroke-width="2.600" stroke-linejoin="round"/>
+  <path d="M0 0H84C90 5 94 10 96 16 74 14 58 22 50 40 46 52 40 66 26 70 16 72 8 80 0 96Z" fill="#17130f"/>
+  <path d="M74 38q12-5 22 0" stroke="#2a1a10" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M78 50q8-5 16 1-8 5-16-1Z" fill="#1c120b"/>
+  <path d="M107 76 111 86Q116 90 109 95L98 94Q104 86 107 76Z" fill="url(#lsLip)"/><path d="M109 95Q118 99 111 107L99 104 98 95Z" fill="url(#lsLip)"/>
+  <g transform="translate(110 106) rotate(-45)"><rect x="-11" y="0" width="22" height="150" rx="2" fill="url(#lsBam)" stroke="#3b230c" stroke-width="2.400"/><path d="M11 0V17L3 4Z" fill="#1c0f05"/><path d="M-11 44H11M-11 92H11" stroke="#6d431a" stroke-width="2.500"/></g>
+  <path d="M118 93 Q130 95 132 109" fill="none" stroke="#1f7a63" stroke-width="4.500" marker-end="url(#lsArr)"/>
+  <path d="M110 106V186" stroke="#1f7a63" stroke-width="2" stroke-dasharray="5 6"/><path d="M110 158A52 52 0 0 0 147 143" fill="none" stroke="#1f7a63" stroke-width="2.500"/><text x="182" y="146" font-family="Head,serif" font-size="21" fill="#1f5e4c">45도쯤</text>
+  <text x="142" y="88" font-family="Head,serif" font-size="21" fill="#1f5e4c">김은 아래로</text></svg>`;
+const LESSON = [
+  [ART_LIPS, "입술을 옆으로 편다", "‘휘’ 하듯 살짝 웃는 입을 하고, 가운데만 작게 연다. 입을 동그랗게 오므리지 않는다."],
+  [ART_PLACE, "아랫입술에 댄다", "단소 끝을 아랫입술 가운데에 댄다. 파인 홈이 바깥을 보고, 입술 한가운데에 오게 한다."],
+  [ART_BLOW, "아래로 살살 분다", "단소를 45도쯤 들고, 가는 김을 홈 쪽으로 내려보낸다. 세게 불수록 소리가 안 난다."]
+];
+const SYMPTOMS = [
+  ["바람 소리만 나요", "김이 홈에 닿지 않은 것입니다. 입술은 그대로 두고 단소만 아주 조금씩 위아래로 기울여 보십시오. 소리가 스치는 자리가 나오면 멈추고 거기서 붑니다."],
+  ["‘삑’ 하고 높은 소리가 나요", "너무 세게 분 것입니다. 힘을 절반으로 빼고, 손바닥에 닿아도 간지러울 만큼 약하게 불어 보십시오."],
+  ["소리가 나다가 끊겨요", "숨을 한꺼번에 내보낸 것입니다. 배로 숨을 들이쉰 뒤 가늘게 조금씩 내보내고, 소리가 나는 동안 입술과 단소를 움직이지 마십시오."],
+  ["구멍을 막으면 소리가 안 나요", "손가락 틈으로 김이 새는 것입니다. 손끝이 아니라 지문이 있는 도톰한 곳으로 덮고, 뒷구멍부터 하나씩 차례로 막아 보십시오."],
+  ["머리가 어지러워요", "바로 단소를 내려놓고 편하게 숨 쉬며 쉬십시오. 계속 어지러우면 선생님께 말씀드리십시오."]
+];
+function lessonMarkup() {
+  return `<div class="lesson-grid">${LESSON.map(([art, h, p], i) => `<figure>${art}<figcaption><h3>${i + 1}. ${h}</h3><p>${p}</p></figcaption></figure>`).join("")}</div>`;
+}
+function openBlowHelp() {
+  $("blowHelpList").innerHTML = SYMPTOMS.map(([q, a]) => `<details name="symptom"><summary>${q}</summary><p>${a}</p></details>`).join("");
+  $("blowHelpArt").innerHTML = lessonMarkup();
+  $("blowHelp").showModal();
+}
+
+/* 음 높이를 접지 않고 있는 그대로 잰다. 음이 없으면(바람 소리) 0 */
+let rawAt = -Infinity, rawHz = 0;
+function rawTone(t) {
+  if (testMode) return t < simulatedUntil ? simulatedHz : 0;
+  if (!wave || !audioContext) return 0;
+  if (t - rawAt < 40) return rawHz;
+  rawAt = t;
+  const sr = audioContext.sampleRate, minLag = Math.floor(sr / TONE_MAX_HZ), maxLag = Math.ceil(sr / 220), n = 1200;
+  let cum = 0, prev = 1, prev2 = 1;
+  rawHz = 0;
+  for (let lag = 1; lag <= maxLag; lag++) {
+    let sum = 0;
+    for (let j = 0; j < n; j++) { const d = wave[j] - wave[j + lag]; sum += d * d; }
+    cum += sum;
+    const v = cum > 0 ? sum * lag / cum : 1;
+    if (lag > minLag && prev < 0.18 && prev <= prev2 && prev < v) { rawHz = sr / (lag - 1); break; }
+    prev2 = prev; prev = v;
+  }
+  return rawHz;
+}
+/* 지금 나는 소리를 한 가지로 판정 */
+function hearBlow(t) {
+  const { volume } = readAudio(t);
+  showVolume(volume);
+  if (volume < CONFIG.minVolume) return { kind: "quiet", hz: 0 };
+  const hz = rawTone(t);
+  if (!hz) { fx.vol *= 0.35; return { kind: "wind", hz: 0 }; }
+  if (hz < TONE_MIN_HZ) return { kind: "low", hz };
+  return { kind: hz > TONE_FLIP_HZ ? "flip" : "tone", hz };
+}
+const WIND_TIPS = [
+  "바람 소리만 납니다. 단소를 아주 조금 기울여 보십시오.",
+  "김을 조금 더 아래로 보내 보십시오.",
+  "입술을 옆으로 더 펴고 가운데만 작게 여십시오.",
+  "더 약하게, 간지러울 만큼만 불어 보십시오."
+];
+
+function lessonPage() {
+  const f = TOWER_FLOORS[0];
+  stopMic();
+  showPage("lesson", `
+    <div class="scroll-panel center">
+      <h2>단소 소리 내는 법</h2>
+      ${lessonMarkup()}
+      <p class="muted">구멍은 하나도 막지 않고 시작합니다. 거울을 보며 입 모양을 맞추면 더 쉽습니다.</p>
+      <button class="primary wide" id="lessonNext" type="button">이제 불어 보기 ${ico("icoArrow")}</button>
+    </div>`, f.bgKey, f.bg);
+  $("lessonNext").onclick = () => runFirstSound();
+}
+function blowScreen({ f, task, title, dots, hint, sim, again }) {
   showPage("sound", `
     <div class="arena">
-      ${arenaHead(f.name, "첫 소리 이어 내기")}
+      ${arenaHead(f.name, task, dots, `<button type="button" class="small" id="blowHelpBtn">소리가 안 나요</button>`)}
       <div class="sound-grid">
-        <h2>끊기지 않는 한 숨으로 원을 채우십시오</h2>
-        ${ringMarkup(`<svg class="ico big" id="soundIcon" aria-hidden="true"><use href="#icoWind"/></svg>`, "息")}
-        <div id="feedback" class="feedback" role="status">${micReady() ? "천천히 입김을 보내 소리를 내 보십시오." : "먼저 마이크를 켜 주십시오."}</div>
-        ${micReady() ? `<div class="sound-meters">${volumeMarkup()}</div>` : micPanel()}
-        <div class="notice" id="soundHint" hidden>입김을 가늘고 길게 불어 보십시오. 단소 각도를 조금씩 조절하면 소리가 열립니다.</div>
+        <h2>${title}</h2>
+        ${ringMarkup(`<svg class="ico big" aria-hidden="true"><use href="#icoWind"/></svg><div class="hz" id="blowSec"></div>`, "息")}
+        <div id="feedback" class="feedback" role="status">${micReady() ? hint : "먼저 마이크를 켜 주십시오."}</div>
+        ${micReady() ? "" : micPanel()}
       </div>
       ${testMode ? `<div class="sim-bar">
-        <button class="test-button" id="simSound" type="button">단소 소리 내기 (체험)</button>
-        <button class="small test-button" id="simDropBtn" type="button">마이크 끊김 체험</button>
+        <button class="primary small" id="simSound" type="button">단소 소리 내기</button>
+        <button class="test-button small" id="simFlip" type="button">삑 소리 내기</button>
       </div>` : ""}
-    </div>
-  `, f.bgKey, f.bg);
-
-  bindMic(runFloor2Sound);
+    </div>`, f.bgKey, f.bg);
+  bindMic(again);
+  $("blowHelpBtn").onclick = openBlowHelp;
   if (testMode) {
-    $("simSound").onclick = () => simulate(state.baseHz || CONFIG.testBaseHz, CONFIG.soundHoldMs + 350);
-    $("simDropBtn").onclick = () => disconnectMic("마이크가 끊긴 상황입니다.");
+    $("simSound").onclick = () => simulate(CONFIG.testBaseHz * 1.68, sim);
+    $("simFlip").onclick = () => simulate(CONFIG.testBaseHz * 3.3, 900);
   }
-  tourNext = () => {
-    state.keys[0] = state.soundDone = true;
-    markFloorCleared(2);
+}
+/* 1층: 음이 있는 소리를 세 번 */
+function runFirstSound(done = 0) {
+  const f = TOWER_FLOORS[0];
+  const dotsOf = n => stepDots(Array(n).fill(true), FIRST_TONE_TIMES, n);
+  const finish = () => {
+    state.usedTest = state.usedTest || testMode;
+    markFloorCleared(1, "단소 첫 소리를 세 번 울림");
     stopMic();
+    showPage("soundResult", `
+      <div class="scroll-panel center">
+        <div class="plaque">1층 결과 · 첫 소리</div>
+        <div class="result-stamp">성공</div>
+        <h2>단소를 울렸습니다</h2>
+        <p class="muted">방금 소리가 난 입 모양과 단소 각도를 기억해 두십시오. 다음 층에서는 이 소리를 길게 잇습니다.</p>
+        <button class="primary wide" id="f1NextBtn" type="button">여울의 인정 듣기 ${ico("icoArrow")}</button>
+      </div>`, f.bgKey, f.bg);
+    $("f1NextBtn").onclick = () => showFloorClosingDialogue(1, true, () => towerPage(true));
+  };
+  blowScreen({ f, task: "첫 소리 내기", title: "구멍을 모두 열고 소리를 세 번 울리십시오", dots: dotsOf(done), hint: "살살 불어 보십시오.", sim: FIRST_TONE_MS + 350, again: () => runFirstSound(done) });
+  tourNext = finish;
+  if (!micReady()) return;
+  let since = null, lastTone = 0, waitQuiet = false, windSince = null, tip = 0;
+  animate(t => {
+    const s = hearBlow(t), on = s.kind === "tone" || s.kind === "flip";
+    if (s.kind !== "wind") windSince = null;
+    if (waitQuiet) {
+      showHold(0);
+      if (s.kind === "quiet") waitQuiet = false;
+      return;
+    }
+    if (on) { if (since === null) since = t; lastTone = t; }
+    else if (since !== null && t - lastTone > 140) since = null;
+    showHold(since === null ? 0 : (t - since) / FIRST_TONE_MS);
+    if (s.kind === "flip") setStatus("소리는 났습니다. 힘을 빼면 더 맑아집니다.", "hint");
+    else if (s.kind === "tone") setStatus("그 소리입니다!", "good");
+    else if (s.kind === "low") setStatus("단소보다 낮은 소리입니다. 목소리는 내지 말고 김만 보내십시오.", "hint");
+    else if (s.kind === "wind") {
+      if (windSince === null) windSince = t;
+      if (t - windSince > 700) { setStatus(WIND_TIPS[tip++ % WIND_TIPS.length], "hint"); windSince = t + 1800; }
+    }
+    if (since !== null && t - since >= FIRST_TONE_MS) {
+      done++; since = null; waitQuiet = true;
+      burstAt($("qiRing"), 40);
+      const d = stage.querySelector(".steps");
+      if (d) d.outerHTML = dotsOf(done);
+      if (done >= FIRST_TONE_TIMES) { finish(); return; }
+      setStatus(`${done}번 울렸습니다. 숨을 쉬고 다시 불어 보십시오.`, "good");
+    }
+  });
+}
+/* 2층: 1초 → 2초 → 3초 이어 불기, 그다음 기준음 */
+function runFloor2Sound(step = 0) {
+  const f = TOWER_FLOORS[1], goal = LONG_GOALS[Math.min(step, LONG_GOALS.length - 1)];
+  const finish = () => {
+    state.keys[0] = true;
+    state.soundDone = true;
+    state.usedTest = state.usedTest || testMode;
+    if (state.first.sound === null) state.first.sound = true;
+    markFloorCleared(2, "3초 이어 불기 · 기준음 · 제1비급 획득");
     queueMelody("scroll");
     showFloor2Result();
   };
+  const calibrate = () => runCalibrationChallenge(2, finish);
+  if (step >= LONG_GOALS.length) { calibrate(); return; }
+  blowScreen({ f, task: "숨 길게 잇기", title: `한 숨으로 ${goal / 1000}초 동안 이어 부십시오`, dots: stepDots(Array(step).fill(true), LONG_GOALS.length, step), hint: "배로 숨을 들이쉬고, 가늘게 내보내십시오.", sim: goal + 350, again: () => runFloor2Sound(step) });
+  tourNext = calibrate;
   if (!micReady()) return;
-
-  let heldSince = null, silenceSince = now(), previousTime = null;
+  let since = null, lastTone = 0, best = 0, windSince = null, tip = 0, ended = false;
   animate(t => {
-    const { volume } = readAudio(t);
-    if (previousTime !== null && t - previousTime > 250) heldSince = null;
-    previousTime = t;
-    showVolume(volume);
-    const active = volume >= CONFIG.minVolume;
-    if (active) {
-      silenceSince = t;
-      if (heldSince === null) heldSince = t;
-      const held = t - heldSince;
-      showHold(held / CONFIG.soundHoldMs);
-      setStatus("소리가 울리고 있습니다. 조금만 더 이어 가십시오.", "good");
-      if (held >= CONFIG.soundHoldMs) {
-        state.keys[0] = true;
-        state.soundDone = true;
-        state.usedTest = state.usedTest || testMode;
-        if (state.first.sound === null) state.first.sound = true;
-        markFloorCleared(2, "첫 소리 성공 · 제1비급 획득");
-        stopMic();
-        queueMelody("scroll");
-        showFloor2Result();
-      }
-    } else {
-      heldSince = null;
-      showHold(0);
-      setStatus("차분히 단소 소리를 내 보십시오.");
-      if (t - silenceSince >= CONFIG.hintMs) $("soundHint").hidden = false;
+    if (ended) { showHold(1); return; }
+    const s = hearBlow(t), on = s.kind === "tone" || s.kind === "flip";
+    if (on) { if (since === null) since = t; lastTone = t; }
+    const held = since === null ? 0 : Math.min(t, lastTone) - since;
+    best = Math.max(best, held);
+    showHold(held / goal);
+    if (since !== null) $("blowSec").textContent = (held / 1000).toFixed(1) + "초";
+    if (since !== null && t - lastTone > 180) {
+      if (held > 250) setStatus(`${(held / 1000).toFixed(1)}초 이어졌습니다. 더 가늘게 불면 길어집니다.`, "hint");
+      since = null;
+    } else if (on) setStatus(s.kind === "flip" ? "소리가 뒤집혔습니다. 힘을 조금 빼십시오." : "좋습니다. 입술을 움직이지 말고 그대로.", s.kind === "flip" ? "hint" : "good");
+    if (s.kind === "wind" && since === null) {
+      if (windSince === null) windSince = t;
+      if (t - windSince > 700) { setStatus(WIND_TIPS[tip++ % WIND_TIPS.length], "hint"); windSince = t + 1800; }
+    } else windSince = null;
+    if (held >= goal) {
+      ended = true;
+      burstAt($("qiRing"), 54);
+      setStatus(`${goal / 1000}초를 이었습니다!`, "good");
+      setTimeout(() => { if (ended && screen === "sound") runFloor2Sound(step + 1); }, 1100);
     }
   });
 }
@@ -2854,7 +3046,7 @@ function showFloor2Result() {
       <h2>첫 번째 비급을 얻었습니다</h2>
       <div class="avatar-preview-box" >${avatarSVG(state.avatar.color, state.keys.filter(Boolean).length)}</div>
       <p class="jade">수련 띠를 착용했습니다.</p>
-      <p class="muted">단소 소리를 ${CONFIG.soundHoldMs / 1000}초 이상 안정적으로 이어 냈습니다.</p>
+      <p class="muted">한 숨으로 3초를 잇고, 내 단소의 기준음까지 맞췄습니다.</p>
       <button class="primary wide" id="f2NextBtn" type="button">여울의 인정 듣기 ${ico("icoArrow")}</button>
     </div>
   `, f.bgKey, f.bg);
@@ -3726,9 +3918,9 @@ function journalPageNow() {
         <table>
           <thead><tr><th>수련 영역</th><th>첫 도전</th><th>최근 결과</th></tr></thead>
           <tbody>
-            <tr><td>첫 소리 (2층)</td><td>${state.first.sound ? "성공" : "통과"}</td><td class="jade">성공</td></tr>
+            <tr><td>소리 내기 (1~2층)</td><td>${state.first.sound ? "성공" : "통과"}</td><td class="jade">성공</td></tr>
             <tr><td>운지법 (3~5층)</td><td>${state.first.quiz !== null ? `${state.first.quiz} / ${CONFIG.quizCount}` : "—"}</td><td class="jade">${quizScore} / ${quizTotal}</td></tr>
-            <tr><td>곡 연주 (보너스)</td><td>—</td><td class="jade">${Object.values(state.tower.songs || {}).filter(x => x && x.cleared).length} / ${SONGS.length}곡 통과</td></tr>
+            <tr><td>곡 연주 (보너스)</td><td>—</td><td class="jade">${SONGS.filter(x => state.tower.songs?.[x.id]?.cleared).length} / ${SONGS.length}곡 통과</td></tr>
             <tr><td>음 정확히 내기 (6~9층)</td><td>${state.first.play !== null ? `${state.first.play} / ${CONFIG.playCount}` : "—"}</td><td class="jade">${playScore} / ${playTotal}</td></tr>
           </tbody>
         </table>
@@ -3799,26 +3991,170 @@ function journalPageNow() {
    [17-2] 보너스 관문 · 곡 연주 (+ 내 연주 녹음 · 다시 듣기)
    ===================================================================== */
 const SONGS = [
-  { id: "nabiya", name: "나비야", sub: "‘나비야 나비야 이리 날아 오너라’ 한 소절", notes: [4, 3, 2, 3, 4, 4, 4, 3, 3, 3, 4, 0, 0] },
-  { id: "scale", name: "오르내림 가락", sub: "중에서 태까지 올랐다가 다시 내려옵니다", notes: [0, 1, 2, 3, 4, 3, 2, 1, 0] }
+  { id: "scale", name: "오르내림 가락", sub: "중에서 태까지 올랐다가 다시 내려옵니다", notes: [0, 1, 2, 3, 4, 3, 2, 1, 0], durs: [1, 1, 1, 1, 2, 1, 1, 1, 3] },
+  { id: "plane", name: "비행기", sub: "미국 동요 ‘메리의 어린 양’ 가락", notes: [4, 3, 2, 3, 4, 4, 4, 3, 3, 4, 3, 2], durs: [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 4] },
+  { id: "moon", name: "달빛 노래", sub: "프랑스 민요 ‘달빛 아래서’ 한 소절", notes: [2, 2, 2, 3, 4, 3, 2, 4, 3, 3, 2], durs: [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 4] },
+  { id: "bun", name: "뜨거운 빵", sub: "영국 전래 동요 ‘핫 크로스 번’을 쉽게 줄임", notes: [4, 3, 2, 4, 3, 2, 2, 2, 3, 3, 4, 3, 2], durs: [1, 1, 2, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2] }
 ];
 const SONG_PASS_RATE = 0.7;
-SONGS.push(
-  { id: "moon", name: "달빛 노래", sub: "프랑스 민요 ‘달빛 아래서’ 한 소절", notes: [2, 2, 2, 3, 4, 3, 2, 4, 3, 3, 2] },
-  { id: "bun", name: "뜨거운 빵", sub: "영국 전래 동요 ‘핫 크로스 번’ 한 소절", notes: [4, 3, 2, 4, 3, 2, 2, 2, 3, 3, 4, 3, 2] }
-);
+/* =====================================================================
+   [박자 연주] 칸(정간)이 흘러가고, 금빛 선에 닿는 동안 그 음을 분다.
+   음 높이가 맞은 시간이 음 길이의 절반을 넘으면 맞힌 것으로 본다.
+   ===================================================================== */
+const BEAT_SLOW = 1100, BEAT_NORMAL = 800, MIC_DELAY = 130, HIT_SHARE = 0.5;
+let songSlow = true;
+function songTimeline(song) {
+  let at = 0;
+  return song.notes.map((n, i) => { const o = { index: n, at, len: song.durs[i], hit: 0, all: 0 }; at += song.durs[i]; return o; });
+}
+function setFluteTo(fingering) {
+  fingering.forEach((v, i) => {
+    const row = $("fluteHole" + i) || stage.querySelectorAll(".flute .hole-row")[i];
+    const core = row?.querySelector(".hole-core"), cls = "hole-core " + holeClass(v);
+    if (core && core.className !== cls) core.className = cls;
+    const label = $("fluteState" + i) || row?.querySelector(".hole-state");
+    if (label && label.textContent !== holeText(v)) label.textContent = holeText(v);
+  });
+}
+function runRhythm(song, { onReady = null, onComplete }) {
+  const f = { name: "보너스 · 곡 연주", bgKey: "bg6", bg: "bg6.webp" };
+  const again = () => runRhythm(song, { onReady, onComplete });
+  if (needsCalibrationBeforePlay()) { runCalibrationChallenge(9, again); return; }
+  const line = songTimeline(song), total = line[line.length - 1].at + line[line.length - 1].len;
+  currentSong = song;
+  showPage("rhythm", `
+    <div class="arena">
+      ${arenaHead(f.name, song.name, "", songPreviewBtn(song, "미리 듣기"))}
+      <div class="rhythm-grid">
+        ${fluteMarkup(NOTES[song.notes[0]].fingering)}
+        <div class="rhythm-main">
+          <div class="rhythm-lane"><canvas id="laneCanvas" role="img" aria-label="${song.name} 악보가 흘러가는 화면"></canvas><div class="count" id="countIn"></div></div>
+          <div id="feedback" class="feedback" role="status">${micReady() ? "금빛 선에 칸이 닿는 동안 그 음을 부십시오." : "먼저 마이크를 켜 주십시오."}</div>
+          ${micReady() ? `<div class="row" id="rhythmStart">
+            <button type="button" class="small ${songSlow ? "jade-btn" : ""}" id="speedSlow" aria-pressed="${songSlow}">느리게</button>
+            <button type="button" class="small ${songSlow ? "" : "jade-btn"}" id="speedNormal" aria-pressed="${!songSlow}">보통</button>
+            <button type="button" class="primary" id="rhythmGo">시작</button></div>` : micPanel()}
+        </div>
+      </div>
+      ${testMode ? `<div class="sim-bar"><button type="button" class="primary small" id="simAuto" aria-pressed="true">가락대로 불기: 켜짐</button><button type="button" class="test-button small" id="simWrong">2초 동안 틀리게 불기</button></div>` : ""}
+    </div>`, f.bgKey, f.bg);
+  bindMic(again);
+  const results = () => line.map(n => ({ index: n.index, success: n.all > 0 && n.hit / n.all >= HIT_SHARE }));
+  const done = r => { currentSong = null; stopMic(); onComplete(r); };
+  tourNext = () => done(line.map(n => ({ index: n.index, success: true })));
+  let auto = true, wrongUntil = 0, startAt = null, ended = false, beat = songSlow ? BEAT_SLOW : BEAT_NORMAL, lastT = null, lastCount = 0, shown = -1;
+  const trail = [];
+  if (testMode) {
+    $("simAuto").onclick = () => { auto = !auto; $("simAuto").textContent = `가락대로 불기: ${auto ? "켜짐" : "꺼짐"}`; };
+    $("simWrong").onclick = () => { wrongUntil = now() + 2000; };
+  }
+  if ($("rhythmGo")) {
+    $("speedSlow").onclick = () => { songSlow = true; again(); };
+    $("speedNormal").onclick = () => { songSlow = false; again(); };
+    $("rhythmGo").onclick = () => {
+      stopPlaybackAudio();
+      $("rhythmStart").style.visibility = "hidden";
+      clearPitchHistory();
+      startAt = now() + beat * 4;
+      lastT = null;
+      if (onReady) onReady();
+    };
+  }
+  const c = $("laneCanvas"), x = c.getContext("2d");
+  const semis = NOTES.map(n => n.semitone), top = Math.max(...semis);
+  function draw(pos, pitchSemi, ok) {
+    const w = c.clientWidth, h = c.clientHeight, u = h / 100;
+    if (!w) return;
+    if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.clearRect(0, 0, w, h);
+    const px = w / 7.2, line0 = w * 0.24, laneY = s => h * 0.87 - (s / top) * h * 0.74, nh = h * 0.125;
+    x.lineWidth = 1;
+    NOTES.forEach((n, i) => {
+      const y = laneY(n.semitone);
+      x.strokeStyle = "rgba(241,230,204,.16)"; x.beginPath(); x.moveTo(w * 0.075, y); x.lineTo(w, y); x.stroke();
+      x.font = `${u * 9}px Head,serif`; x.textAlign = "center"; x.textBaseline = "middle";
+      x.fillStyle = "#e0bd74"; x.fillText(n.name, w * 0.04, y);
+    });
+    for (let b = Math.ceil(pos - 2); b <= total && b < pos + 7; b++) {   /* 정간 칸 */
+      const X = line0 + (b - pos) * px;
+      if (X < w * 0.075) continue;
+      x.strokeStyle = b % 4 === 0 ? "rgba(241,230,204,.42)" : "rgba(241,230,204,.15)";
+      x.beginPath(); x.moveTo(X, h * 0.04); x.lineTo(X, h * 0.96); x.stroke();
+    }
+    x.save(); x.beginPath(); x.rect(w * 0.075, 0, w, h); x.clip();
+    line.forEach((n, i) => {
+      const X = line0 + (n.at - pos) * px, W = n.len * px - u * 1.6;
+      if (X > w || X + W < 0) return;
+      const y = laneY(NOTES[n.index].semitone), past = n.at + n.len <= pos, cur = !past && n.at <= pos, good = n.all > 0 && n.hit / n.all >= HIT_SHARE;
+      x.fillStyle = past ? (good ? "#b1301f" : "rgba(110,112,112,.5)") : cur ? "rgba(224,189,116,.95)" : "rgba(236,222,192,.92)";
+      if (cur) { x.shadowColor = "#ffc460"; x.shadowBlur = u * 6; }
+      x.beginPath(); x.roundRect ? x.roundRect(X, y - nh / 2, W, nh, u * 1.4) : x.rect(X, y - nh / 2, W, nh); x.fill();
+      x.shadowBlur = 0;
+      if (cur && n.hit) { x.fillStyle = "rgba(177,48,31,.85)"; x.fillRect(X, y + nh / 2 - u * 2.2, W * Math.min(1, n.hit / (n.len * beat * 0.8)), u * 2.2); }
+      x.fillStyle = past ? "rgba(255,244,222,.85)" : "#1f1812";
+      x.font = `${nh * 0.86}px Head,serif`; x.textAlign = "left"; x.fillText(NOTES[n.index].name, X + u * 2.5, y + u * 0.4);
+    });
+    x.restore();
+    const g = x.createLinearGradient(line0 - u * 5, 0, line0 + u * 5, 0);
+    g.addColorStop(0, "transparent"); g.addColorStop(0.5, "rgba(255,196,96,.5)"); g.addColorStop(1, "transparent");
+    x.fillStyle = g; x.fillRect(line0 - u * 5, 0, u * 10, h); x.fillStyle = "#ffdc96"; x.fillRect(line0 - 1, 0, 2.5, h);
+    trail.push(pitchSemi); if (trail.length > 26) trail.shift();
+    x.lineWidth = u * 1.5; x.lineCap = "round"; x.strokeStyle = "rgba(116,216,184,.6)";
+    x.beginPath(); let pen = false;
+    trail.forEach((s, i) => { if (s === null) { pen = false; return; } const X = line0 - (trail.length - 1 - i) * u * 1.1, Y = laneY(clamp(s, -2, top + 2)); pen ? x.lineTo(X, Y) : x.moveTo(X, Y); pen = true; });
+    x.stroke();
+    if (pitchSemi !== null) { x.fillStyle = ok ? "#fff3cf" : "#74d8b8"; x.shadowColor = ok ? "#ffc460" : "#74d8b8"; x.shadowBlur = u * 6; x.beginPath(); x.arc(line0, laneY(clamp(pitchSemi, -2, top + 2)), u * 2.8, 0, 6.29); x.fill(); x.shadowBlur = 0; }
+  }
+  animate(t => {
+    if (ended) return;
+    const pos = startAt === null ? -1.2 : (t - startAt) / beat;
+    if (startAt !== null && lastT !== null && t - lastT > 700) {   /* 화면이 멈췄다 돌아오면 처음부터 */
+      again();
+      setStatus("연주가 멈춰서 처음으로 돌아왔습니다.", "hint");
+      return;
+    }
+    const dt = lastT === null ? 0 : t - lastT;
+    lastT = t;
+    if (testMode) {
+      const n = line.find(o => pos >= o.at && pos < o.at + o.len);
+      if (startAt !== null && auto && n) { simulatedHz = frequency(n.index) * (t < wrongUntil ? 1.19 : 1); simulatedUntil = t + 60; } else simulatedUntil = 0;
+    }
+    const { volume, pitch } = micReady() ? readAudio(t, true) : { volume: 0, pitch: 0 };
+    showVolume(volume);
+    const semi = pitch ? 12 * Math.log2(pitch / state.baseHz) : null;
+    const heardPos = startAt === null ? -9 : (t - startAt - (testMode ? 0 : MIC_DELAY)) / beat;
+    const target = line.find(o => heardPos >= o.at && heardPos < o.at + o.len);
+    let ok = false;
+    if (target && (heardPos - target.at) * beat > Math.min(200, target.len * beat * 0.2)) {
+      ok = !!pitch && Math.abs(centsBetween(pitch, frequency(target.index))) <= CONFIG.toleranceCents;
+      target.all += dt;
+      if (ok) target.hit += dt;
+    }
+    if (startAt !== null) {
+      const left = Math.ceil(-pos);
+      if (pos < 0 && left !== lastCount) { lastCount = left; $("countIn").textContent = left; sfx("tap"); }
+      if (pos >= 0 && lastCount) { lastCount = 0; $("countIn").textContent = ""; }
+      const next = line.findIndex(o => pos + 0.22 < o.at + o.len);   /* 다음 운지를 조금 먼저 보여 준다 */
+      if (next >= 0 && next !== shown) { shown = next; setFluteTo(NOTES[line[next].index].fingering); }
+      if (pos >= 0 && target) setStatus(ok ? "좋습니다!" : !pitch ? `‘${NOTES[target.index].name}’ 부십시오` : pitch < frequency(target.index) ? "조금 더 높게" : "조금 더 낮게", ok ? "good" : "");
+      if (heardPos >= total + 0.3) { ended = true; done(results()); return; }
+    }
+    draw(pos, semi, ok);
+  });
+}
 const songNeeded = song => Math.ceil(song.notes.length * SONG_PASS_RATE);
 let songRec = null;
 let songRecUrl = "";
 
 let currentSong = null;
-function songStrip(targets, results, idx, mini = false) {
+function songStrip(targets, results, idx, mini = false, durs = null) {
   const step = mini ? 0.42 : 0.5;
   const chips = targets.map((t, i) => {
     const r = results[i];
     const cls = r ? (r.success ? "yes" : "no") : i === idx ? "on" : "";
     const rest = i > 0 && targets[i - 1] === t ? `<span class="song-rest" title="숨 쉬기">∨</span>` : "";
-    return `${rest}<span class="song-note ${mini ? "mini" : ""} ${cls}" style="margin-bottom:${t * step}rem">${NOTES[t].name}</span>`;
+    return `${rest}<span class="song-note ${mini ? "mini" : ""} ${cls}" style="margin-bottom:${t * step}rem${durs && durs[i] > 1 ? `;width:${(mini ? 1.75 : 2.25) * (1 + (durs[i] - 1) * 0.55)}rem;border-radius:2rem` : ""}">${NOTES[t].name}</span>`;
   }).join("");
   return `<div class="song-strip ${mini ? "mini" : ""}" aria-label="곡의 음 순서. 높은 음일수록 위에 있습니다">${chips}</div>`;
 }
@@ -3836,14 +4172,14 @@ async function playSongPreview(song) {
     if (ac.state !== "running") await ac.resume();
     if (playJob !== run) return;
     const t0 = ac.currentTime + 0.05;
-    const beat = 0.55;
-    song.notes.forEach((n, i) => {
+    const beat = 0.6, line = songTimeline(song), beats = line[line.length - 1].at + line[line.length - 1].len;
+    line.forEach(({ index: n, at, len }) => {
       const hz = hzBase * Math.pow(2, NOTES[n].semitone / 12);
-      scheduleTone(run, hz, t0 + i * beat, beat * 0.88, 0.11, true);
+      scheduleTone(run, hz, t0 + at * beat, len * beat * 0.9, 0.11, true);
     });
     const last = run.nodes[run.nodes.length - 1][0];
     last.onended = () => { if (playJob === run) stopPlaybackAudio(); };
-    run.timer = setTimeout(() => { if (playJob === run) stopPlaybackAudio(); }, (song.notes.length * beat + 1.5) * 1000);
+    run.timer = setTimeout(() => { if (playJob === run) stopPlaybackAudio(); }, (beats * beat + 1.5) * 1000);
   } catch {
     if (playJob === run) stopPlaybackAudio();
   }
@@ -3895,7 +4231,7 @@ function songMenuPageNow() {
     <div class="scroll-panel challenge-shell center">
       <div class="plaque">보너스 관문 · 곡 연주</div>
       <h2>배운 다섯 음으로 한 곡을 불어 봅시다</h2>
-      <p class="muted">화면에 보이는 음을 차례로 불면 다음 음으로 넘어갑니다. 같은 음이 이어질 때는 숨을 한 번 끊었다가 다시 불어 주십시오.</p>
+      <p class="muted">연습하기는 박자 없이 한 음씩, 도전하기는 흘러가는 칸에 맞춰 길이까지 지켜 붑니다. 긴 칸은 길게 붑니다.</p>
       <div class="song-list">
         ${SONGS.map(song => {
           const rec = songs[song.id];
@@ -3904,7 +4240,7 @@ function songMenuPageNow() {
               <strong class="song-title">${song.name}</strong>
               <span class="small-text muted">${song.sub}</span>
             </div>
-            ${songStrip(song.notes, [], -1, true)}
+            ${songStrip(song.notes, [], -1, true, song.durs)}
             <div class="song-acts">
               <span class="small-text ${rec?.cleared ? "jade" : "muted"}">${rec ? `최고 ${rec.best} / ${song.notes.length}${rec.cleared ? " · 통과" : ""}` : `${songNeeded(song)}음 이상 맞히면 통과`}</span>
               <span class="row" style="gap:8px">${songPreviewBtn(song, "미리 듣기")}<button type="button" class="small" data-practice="${song.id}">연습하기</button><button type="button" class="primary small" data-song="${song.id}">${rec ? "다시 도전" : "도전하기"}</button></span>
@@ -3965,14 +4301,8 @@ function runSong(song, wantRecord) {
   currentSong = song;
   songRec = null;
   revokeSongUrl();
-  runPitchSequence({
-    floorNum: 9,
-    titleLabel: song.name,
-    targetList: song.notes,
-    fOverride: { name: "보너스 · 곡 연주", bgKey: "bg6", bg: "bg6.webp" },
-    quick: true,
-    strip: true,
-    onScreen: wantRecord ? startSongRecording : null,
+  runRhythm(song, {
+    onReady: wantRecord ? startSongRecording : null,
     onComplete: async results => {
       currentSong = null;
       const blob = wantRecord ? await finishSongRecording() : null;
@@ -4011,7 +4341,7 @@ function songResultPage(song, results, blob, wantedRecord) {
       <div class="result-stamp ${passed ? "" : "fail"}">${passed ? "통과" : "미달"}</div>
       <h2>${passed ? `${song.name}${josa(song.name)} 훌륭하게 불었습니다` : `${needed}음 이상 맞혀야 통과입니다`}</h2>
       <div class="score">${score} / ${song.notes.length}</div>
-      ${songStrip(song.notes, results, -1)}
+      ${songStrip(song.notes, results, -1, false, song.durs)}
       <div class="row" style="justify-content:center">${songPreviewBtn(song, "곡 다시 듣기")}</div>
       ${recHTML}
       <div class="row full">
@@ -4061,7 +4391,7 @@ function summarizeRecord(s) {
     .map((n, i) => ({ n: n.name, c: Number(arr?.[i]) || 0 }))
     .filter(x => x.c > 0).sort((a, b) => b.c - a.c).slice(0, 3)
     .map(x => `${x.n}(${x.c})`).join(" ");
-  const songsCleared = Object.values(t.songs || {}).filter(x => x && x.cleared).length;
+  const songsCleared = SONGS.filter(x => t.songs?.[x.id]?.cleared).length;
   return {
     name: s.name,
     progress: t.currentFloor > 9 ? "9층 완등" : `${t.currentFloor}층 도전 중`,
@@ -4233,7 +4563,7 @@ function changeMode(enabled) {
   micError = "";
   updateHeader();
   if (!state) return;
-  if (enabled && ["micCheck", "calibration", "sound", "play"].includes(screen)) {
+  if (enabled && ["micCheck", "calibration", "sound", "play", "rhythm"].includes(screen)) {
     state.usedTest = true;
     save();
   }
@@ -4241,6 +4571,7 @@ function changeMode(enabled) {
 }
 $("testToggle").addEventListener("change", e => changeMode(e.target.checked));
 $("modeBanner").onclick = () => changeMode(false);
+$("blowHelpClose").onclick = () => $("blowHelp").close();
 $("tourToggle").addEventListener("change", e => setTour(e.target.checked));
 $("tourFloors").onclick = openTourDialog;
 $("tourClose").onclick = () => $("tourDialog").close();
