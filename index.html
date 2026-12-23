@@ -662,6 +662,28 @@ dialog .box{width:100%;border-top:.1rem solid rgba(60,38,14,.35);padding-top:1re
 #mirrorDialog p{font-size:1.15rem}
 @media (orientation:portrait){.mirror-grid{grid-template-columns:1fr;gap:1rem}.mirror canvas{max-width:32rem}.mirror-grid .sound-grid{--ring:15rem;gap:.5rem}#mirrorSay{min-height:1.4em}}
 
+/* 매일 수련 */
+#stage[data-screen=daily] .scroll-panel{max-width:72rem;gap:.55rem;padding-block:1.5rem 1.1rem}
+#dailyMsg{font-size:1.15rem;min-height:1.6em}
+.daily-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:3rem;width:100%;align-items:start}
+.daily-list{display:grid;gap:.2rem;justify-items:center}
+.daily-item{display:flex;align-items:center;gap:1rem;width:100%;padding:.85rem 0;border-bottom:.1rem solid rgba(60,38,14,.3);text-align:left}
+.daily-item>b{font-family:var(--head);font-size:2.2rem;line-height:1;color:var(--seal);width:2.4rem;text-align:center}
+.daily-item>div{flex:1;min-width:0;display:grid}.daily-item strong{font-family:var(--head);font-size:1.6rem;line-height:1.25}.daily-item span{font-size:1rem;color:var(--paper-soft)}
+.daily-item em{font-style:normal;font-family:var(--head);font-size:1.7rem;color:var(--jade-deep);white-space:nowrap}
+.daily-item.locked{opacity:.5}
+.daily-acts{margin-top:1.4rem;gap:1.4rem}
+.daily-side{display:grid;gap:.5rem;justify-items:center}.daily-side h3{font-size:1.35rem}
+.cal{display:grid;grid-template-columns:repeat(7,3.1rem);gap:.25rem;justify-content:center}
+.cal b{font-family:var(--head);font-size:1rem;color:var(--paper-soft)}
+.day{display:grid;place-items:center;height:2.75rem;font-size:.95rem;color:var(--paper-soft);background:rgba(60,38,14,.07)}
+.day.today{box-shadow:inset 0 0 0 .14rem var(--seal)}.day.later{opacity:.35}
+.cal .mini-seal{writing-mode:horizontal-tb;font-size:.98rem;padding:.42rem .3rem;animation:none}.cal .mini-seal.fresh{animation:slam .42s .75s cubic-bezier(.3,1.5,.5,1) both}
+.breath{display:flex;align-items:flex-end;gap:.55rem}
+.breath div{display:grid;justify-items:center;width:2.5rem}.breath em{font-style:normal;font-family:var(--head);font-size:1rem;white-space:nowrap;min-height:1.4em;color:var(--paper-ink)}
+.breath i{display:block;width:1.3rem;background:rgba(31,94,76,.5);border-radius:.15rem .15rem 0 0}.breath .now i{background:var(--jade-deep)}.breath small{font-size:.78rem;color:var(--paper-soft)}
+@media (orientation:portrait){.daily-grid{grid-template-columns:1fr;gap:1.2rem}}
+
 </style>
 </head>
 
@@ -861,7 +883,7 @@ dialog .box{width:100%;border-top:.1rem solid rgba(60,38,14,.35);padding-top:1re
     <p class="small-text muted" id="rosterCount"></p>
     <div class="roster-wrap">
       <table class="roster-table">
-        <thead><tr><th>이름</th><th>진행</th><th>통과 층</th><th>비급</th><th>운지 오답 많은 음</th><th>연주 미달 많은 음</th><th>곡</th><th>테스트</th><th>마지막</th></tr></thead>
+        <thead><tr><th>이름</th><th>진행</th><th>통과 층</th><th>비급</th><th>운지 오답 많은 음</th><th>연주 미달 많은 음</th><th>곡</th><th>매일 수련</th><th>긴 숨</th><th>테스트</th><th>마지막</th></tr></thead>
         <tbody id="rosterBody"></tbody>
       </table>
     </div>
@@ -969,7 +991,7 @@ function syncPause() {
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const HANJA = ["仲", "林", "無", "黃", "太"];
 const fx = { vol: 0, hold: 0, ok: false, heard: false, scene: "bg1" };
-const KIND = { lesson: "paper", rhythm: "arena", start: "title", tower: "tower", dialogue: "talk", micCheck: "arena", calibration: "arena", sound: "arena", quiz: "arena", play: "arena" };
+const KIND = { daily: "paper", lesson: "paper", rhythm: "arena", start: "title", tower: "tower", dialogue: "talk", micCheck: "arena", calibration: "arena", sound: "arena", quiz: "arena", play: "arena" };
 const MIC_SCREENS = new Set(["micCheck", "calibration", "sound", "play", "rhythm"]);
 
 /* ── 효과음: 북, 징, 목탁, 붓 소리를 직접 합성 ── */
@@ -1275,6 +1297,181 @@ function quizFx(correct) {
 }
 
 /* =====================================================================
+   [매일 수련] 하루 3분: 길게 불기 → 음 옮기기 → 오늘의 한 곡
+   맞고 틀림이 아니라 '했는지'로 도장을 찍고, 지난번의 나와 견준다.
+   state.daily = { "2026-12-23": { long: 4.2, move: 9.8, moveN: 10, song: "scale", score: 7, total: 9 } }
+   ===================================================================== */
+const DAILY_KEEP = 120, LONG_TRIES = 3, LONG_MAX = 30;
+const MOVE_TWO = [4, 3, 4, 3, 4, 3, 4, 3], MOVE_ALL = [4, 3, 2, 1, 0, 1, 2, 3, 4, 3, 2];
+const DAILY_F = part => ({ name: `오늘의 수련 · ${part}`, bgKey: "bg6", bg: "bg6.webp" });
+let practiceSkips = 0;
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const dayBefore = (n, d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - n);
+function normalizeDaily(v) {
+  const out = {};
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  const num = (x, max) => Number.isFinite(x) && x >= 0 && x <= max;
+  for (const k of Object.keys(v).filter(x => /^\d{4}-\d\d-\d\d$/.test(x)).sort().slice(-DAILY_KEEP)) {
+    const d = v[k], o = {};
+    if (!d || typeof d !== "object") continue;
+    if (num(d.long, 60)) o.long = d.long;
+    if (num(d.move, 600)) { o.move = d.move; o.moveN = d.moveN | 0; }
+    if (d.skipped) o.skipped = d.skipped | 0;
+    if (SONGS.some(x => x.id === d.song) && num(d.score, 99)) { o.song = d.song; o.score = d.score; o.total = d.total | 0; }
+    if (d.done === true) o.done = true;
+    out[k] = o;
+  }
+  return out;
+}
+const daily = () => state.daily || (state.daily = {});
+const today = () => daily()[dayKey()] || {};
+const dailyOpen = () => state.tower.clearedFloors.includes(2);
+function dailySong() { const d = new Date(); return SONGS[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % SONGS.length]; }
+function dailyParts() {
+  const c = state.tower.clearedFloors, t = today(), song = dailySong();
+  return [
+    { id: "long", name: "길게 불기", desc: "한 숨으로 얼마나 길게 이어지나", open: c.includes(2), need: 2, done: t.long !== undefined, run: runDailyLong },
+    { id: "move", name: "음 옮기기", desc: c.includes(7) ? "다섯 음을 오르내리며 손가락 옮기기" : "‘태’와 ‘황’을 번갈아 불기", open: c.includes(4), need: 4, done: t.move !== undefined || t.skipped > 0, run: runDailyMove },
+    { id: "song", name: "오늘의 한 곡", desc: song.name, open: c.includes(9), need: 9, done: t.song !== undefined, run: runDailySong }
+  ];
+}
+/* 지난번 기록과 견준 말. better: 클수록 좋으면 1, 작을수록 좋으면 -1 */
+function versusLast(field, value, better, same = () => true) {
+  const k = Object.keys(daily()).filter(x => x < dayKey() && daily()[x][field] !== undefined && same(daily()[x])).sort().pop();
+  if (!k) return "첫 기록입니다. 내일의 나와 견주어 보십시오.";
+  const gap = Math.round((value - daily()[k][field]) * 10) / 10, [, m, d] = k.split("-");
+  const when = k === dayKey(dayBefore(1)) ? "어제" : `지난 ${+m}월 ${+d}일`;
+  if (Math.abs(gap) < 0.1) return `${when}${when === "어제" ? "와" : "과"} 같습니다.`;
+  const word = better > 0 ? (gap > 0 ? "길게" : "짧게") : (gap < 0 ? "빠르게" : "느리게");
+  return `${when}보다 ${Math.abs(gap).toFixed(1)}초 ${word}${gap * better > 0 ? " 해냈습니다!" : " 했습니다. 날마다 조금씩 다릅니다."}`;
+}
+function saveDaily(patch, message) {
+  if (testMode) { dailyPage("체험 모드라서 오늘 기록에는 남기지 않았습니다."); return; }
+  const k = dayKey(), all = daily(), was = !!all[k]?.done;
+  all[k] = { ...all[k], ...patch };
+  if (dailyParts().every(p => !p.open || p.done)) all[k].done = true;
+  state.daily = normalizeDaily(all);
+  save();
+  dailyPage(message, !was && all[k].done);
+}
+function dailyStreak() {
+  const all = daily();
+  let n = 0, i = all[dayKey()]?.done ? 0 : 1;
+  while (all[dayKey(dayBefore(i))]?.done) { n++; i++; }
+  return n;
+}
+function dailyCalendar(fresh) {
+  const all = daily(), now0 = new Date(), dow = (now0.getDay() + 6) % 7;
+  let cells = "";
+  for (let i = 21 + dow; i > dow - 7; i--) {
+    const d = dayBefore(i), k = dayKey(d), done = all[k]?.done, isToday = i === 0;
+    cells += `<div class="day ${isToday ? "today" : ""} ${i < 0 ? "later" : ""}">${done ? `<i class="mini-seal ${isToday && fresh ? "fresh" : ""}">수련</i>` : d.getDate() === 1 ? `${d.getMonth() + 1}/1` : d.getDate()}</div>`;
+  }
+  return `<div class="cal" role="img" aria-label="최근 4주 동안 수련한 날 ${Object.values(all).filter(x => x.done).length}일">${[..."월화수목금토일"].map(x => `<b>${x}</b>`).join("")}${cells}</div>`;
+}
+function dailyChart() {
+  const all = daily(), ks = Object.keys(all).filter(k => all[k].long !== undefined).sort().slice(-10);
+  if (ks.length < 2) return `<p class="small-text muted">이틀 넘게 하면 여기에 숨 길이가 그려집니다.</p>`;
+  const max = Math.max(...ks.map(k => all[k].long), 1), best = ks.reduce((a, k) => all[k].long >= all[a].long ? k : a);
+  return `<div class="breath" role="img" aria-label="길게 불기 최근 기록. 가장 긴 숨 ${all[best].long.toFixed(1)}초">${ks.map(k => `<div class="${k === dayKey() ? "now" : ""}"><em>${k === best || k === ks[ks.length - 1] ? all[k].long.toFixed(1) + "초" : ""}</em><i style="height:${Math.max(4, all[k].long / max * 100) * 0.047}rem"></i><small>${+k.slice(5, 7)}/${+k.slice(8)}</small></div>`).join("")}</div>`;
+}
+function dailyPage(message = "", fresh = false) {
+  stopMic();
+  const parts = dailyParts(), t = today(), next = parts.find(p => p.open && !p.done), streak = dailyStreak();
+  const got = {
+    long: t.long !== undefined ? `${t.long.toFixed(1)}초` : "",
+    move: t.move !== undefined ? `${t.move.toFixed(1)}초` : t.skipped ? "마침" : "",
+    song: t.song ? `${t.score} / ${t.total}` : ""
+  };
+  showPage("daily", `
+    <div class="scroll-panel center">
+      <h1>오늘의 수련</h1>
+      <p class="muted" id="dailyMsg" role="status">${message || (next ? "하루 3분이면 됩니다. 잘하고 못하고는 상관없습니다." : "오늘 수련을 마쳤습니다. 내일 다시 오십시오.")}</p>
+      <div class="daily-grid">
+        <div class="daily-list">
+          ${parts.map((p, i) => `<div class="daily-item ${p.done ? "done" : ""} ${p.open ? "" : "locked"}">
+            <b>${i + 1}</b>
+            <div><strong>${p.name}</strong><span>${p.open ? p.desc : `${p.need}층을 통과하면 열립니다`}</span></div>
+            ${p.open ? `${got[p.id] ? `<em>${got[p.id]}</em>` : ""}<button type="button" class="small ${p === next ? "primary" : ""}" data-daily="${p.id}">${p.done ? "다시" : "시작"}</button>` : ""}
+          </div>`).join("")}
+          <div class="row daily-acts"><button type="button" class="small" id="dailyTune">기준음 다시 맞추기</button><button type="button" class="small" id="dailyBack">탑으로 돌아가기</button></div>
+        </div>
+        <div class="daily-side">
+          <h3>${streak > 1 ? `${streak}일째 이어 가는 중` : "수련 도장"}</h3>
+          ${dailyCalendar(fresh)}
+          <h3>길게 불기</h3>
+          ${dailyChart()}
+        </div>
+      </div>
+    </div>`, "bg6", "bg6.webp");
+  document.querySelectorAll("[data-daily]").forEach(b => { b.onclick = () => parts.find(p => p.id === b.dataset.daily).run(); });
+  $("dailyTune").onclick = () => runCalibrationChallenge(2, () => dailyPage("기준음을 새로 맞췄습니다."));
+  $("dailyBack").onclick = () => towerPage(false);
+  if (fresh) later(() => { sfx("drum"); burstAt(stage.querySelector(".mini-seal.fresh"), 80, undefined, 1.4); }, REDUCED ? 0 : 900);
+}
+/* 一. 길게 불기: 세 번 불어 가장 긴 것을 남긴다 */
+function runDailyLong(step = 0, best = 0) {
+  const past = Math.max(0, ...Object.values(daily()).map(x => x.long || 0)), goal = Math.max(3, past, best);
+  blowScreen({
+    f: DAILY_F("길게 불기"), task: past ? `내 최고 ${past.toFixed(1)}초` : "세 번 불어 가장 긴 숨을 남깁니다",
+    title: step ? "숨을 고르고, 준비되면 다시 부십시오" : "한 숨으로 갈 수 있는 데까지 이어 부십시오",
+    dots: stepDots(Array(step).fill(true), LONG_TRIES, step), hint: best ? `지금까지 ${best.toFixed(1)}초. 어지러우면 쉬었다 하십시오.` : "배로 숨을 들이쉬고, 가늘게 내보내십시오.",
+    sim: 2600, again: () => runDailyLong(step, best)
+  });
+  const finish = b => { const v = Math.round(b * 10) / 10; saveDaily({ long: Math.max(v, today().long || 0) }, `${v.toFixed(1)}초를 이었습니다. ${versusLast("long", v, 1)}`); };
+  tourNext = () => dailyPage("길게 불기를 넘겼습니다.");
+  if (!micReady()) return;
+  let since = null, last = 0, wind = null, tip = 0, ended = false;
+  animate(t => {
+    if (ended) return;
+    const s = hearBlow(t), on = s.kind === "tone" || s.kind === "flip";
+    if (on) { if (since === null) since = t; last = t; }
+    const held = since === null ? 0 : (last - since) / 1000;
+    showHold(held / goal);
+    if (since !== null) $("blowSec").textContent = held.toFixed(1) + "초";
+    if (on) setStatus(past && held > past ? "내 기록을 넘었습니다!" : "좋습니다. 그대로 이어 가십시오.", "good");
+    if (s.kind === "wind" && since === null) {
+      if (wind === null) wind = t;
+      if (t - wind > 900) { setStatus(WIND_TIPS[tip++ % WIND_TIPS.length], "hint"); wind = t + 1800; }
+    } else wind = null;
+    if (since === null || (t - last <= 250 && held < LONG_MAX)) return;
+    if (held < 0.6) { since = null; setStatus("너무 짧아서 세지 않았습니다. 다시 부십시오.", "hint"); return; }
+    ended = true;
+    const b = Math.max(best, held);
+    if (held > past && past) burstAt($("qiRing"), 60);
+    setStatus(`${held.toFixed(1)}초`, "good");
+    setTimeout(() => { if (!ended || screen !== "sound") return; step + 1 >= LONG_TRIES ? finish(b) : runDailyLong(step + 1, b); }, 1300);
+  });
+}
+/* 二. 음 옮기기: 첫 음을 낸 뒤부터 끝 음까지 걸린 시간 */
+function runDailyMove() {
+  const all = state.tower.clearedFloors.includes(7), list = all ? MOVE_ALL : MOVE_TWO;
+  let t0 = 0, seen = -1;
+  practiceSkips = 0;
+  runPitchSequence({
+    floorNum: 7, titleLabel: "끊기지 않게 다음 음으로", targetList: list, fOverride: DAILY_F("음 옮기기"), quick: true, strip: true, practice: true,
+    onScreen: i => { if (i === 1 && seen < 1) t0 = now(); seen = Math.max(seen, i); },
+    onComplete: () => {
+      if (tourSkipped) { tourSkipped = false; dailyPage("음 옮기기를 넘겼습니다."); return; }
+      const sec = Math.round((now() - t0) / 100) / 10, n = list.length;
+      if (practiceSkips || !t0 || sec > 600) { saveDaily({ skipped: Math.max(1, practiceSkips) }, `끝까지 해냈습니다. 건너뛴 음 ${practiceSkips}개는 천천히 다시 익히면 됩니다.`); return; }
+      const msg = versusLast("move", sec, -1, d => d.moveN === n);
+      saveDaily({ move: today().moveN === n ? Math.min(sec, today().move) : sec, moveN: n, skipped: 0 }, `음을 ${n - 1}번 옮기는 데 ${sec.toFixed(1)}초. ${msg}`);
+    }
+  });
+}
+/* 三. 오늘의 한 곡: 날짜마다 돌아가며 */
+function runDailySong() {
+  const song = dailySong();
+  runRhythm(song, { title: "한 곡 불기", onComplete: r => {
+    const score = r.filter(x => x.success).length;
+    if (tourSkipped) { tourSkipped = false; dailyPage("오늘의 한 곡을 넘겼습니다."); return; }
+    saveDaily({ song: song.id, score: Math.max(score, today().score || 0), total: r.length }, `‘${song.name}’ ${r.length}음 가운데 ${score}음을 박자에 맞췄습니다.`);
+  } });
+}
+let tourSkipped = false;
+
+/* =====================================================================
    [둘러보기] 교사용. 켜져 있는 동안은 어떤 기록도 저장하지 않고,
    소리나 답이 맞지 않아도 다음 단계로 넘어갈 수 있다.
    ===================================================================== */
@@ -1322,7 +1519,7 @@ function tourPassFailed() {
   else towerPage(true);
 }
 function tourFallback() {
-  if (["start", "songMenu"].includes(screen)) return null;
+  if (["start", "songMenu", "daily"].includes(screen)) return null;
   if (stage.querySelector(".result-stamp.fail") && ["quizResult", "playResult"].includes(screen)) return tourPassFailed;
   if (screen === "songResult") return songMenuPage;
   const btn = $("calDoneBtn") || $("enterFloorBtn") || stage.querySelector("button.primary");
@@ -1335,7 +1532,11 @@ function updateTour() {
   const go = tourNext || tourFallback();
   $("tourSkip").hidden = !go;
   $("tourSkip").innerHTML = `${TOUR_STAGES.has(screen) ? "이 단계 넘기기" : "다음으로"} ${ico("icoArrow")}`;
-  $("tourSkip").onclick = () => { if (!inkBusy) go(); };
+  $("tourSkip").onclick = () => {
+    if (inkBusy) return;
+    tourSkipped = !!stage.querySelector(".arena-title")?.textContent.includes("오늘의 수련");
+    go();
+  };
   if (go === tourPassFailed && !$("tourPass")) {
     const old = stage.querySelector("button.primary");
     old.insertAdjacentHTML("afterend", `<button type="button" class="jade-btn" id="tourPass">그래도 다음 층으로</button>`);
@@ -1347,7 +1548,7 @@ function openTourDialog() {
   $("tourGrid").innerHTML = TOWER_FLOORS.map(f => {
     const [no, name] = f.name.split(" · ");
     return `<button type="button" class="small" data-tour="${f.floor}">${no} ${name}</button>`;
-  }).join("") + `<button type="button" class="small jade-btn" data-tour="10">수련 일지</button><button type="button" class="small jade-btn" data-tour="11">곡 연주</button>`;
+  }).join("") + `<button type="button" class="small jade-btn" data-tour="10">수련 일지</button><button type="button" class="small jade-btn" data-tour="11">곡 연주</button><button type="button" class="small jade-btn" data-tour="12">매일 수련</button>`;
   $("tourGrid").querySelectorAll("[data-tour]").forEach(btn => {
     btn.onclick = () => {
       const n = Number(btn.dataset.tour);
@@ -1355,7 +1556,8 @@ function openTourDialog() {
       if (!state) state = newState(TOUR_NAME, null, 0);
       stopMic();
       jumpToFloor(Math.min(n, 10));
-      if (n === 11) songMenuPage();
+      if (n === 12) dailyPage();
+      else if (n === 11) songMenuPage();
       else if (n === 10) journalPage();
       else startFloorIntro(n);
     };
@@ -1502,6 +1704,7 @@ function newState(name, first = null, colorIndex = 0) {
     timeLeft: CONFIG.playSeconds * 1000,
     avatar: { color: clamp(Number(colorIndex) || 0, 0, ROBE_OPTIONS.length - 1) },
     tower: defaultTowerProgress(),
+    daily: {},
     updated: Date.now()
   };
 }
@@ -1566,6 +1769,7 @@ function load(name) {
 
     /* 기존 4단계 기록에는 tower 필드가 없으므로 없으면 1층부터 시작하도록 초기화 */
     s.tower = normalizeTower(s.tower);
+    s.daily = normalizeDaily(s.daily);
     return s;
   } catch {
     return null;
@@ -2331,11 +2535,13 @@ function resumePage() {
         <div class="scroll-token ${scrollCount >= 3 ? "earned" : ""}">${ico("icoScroll")} 제3비급</div>
       </div>
       <button id="resumeBtn" class="primary wide" type="button">${allCleared ? "수련 일지 확인하기" : `${cf}층에서 이어하기`}</button>
-      <button id="restartBtn" class="wide" type="button">1층부터 새로 도전하기</button>
+      ${dailyOpen() ? `<button id="dailyBtn3" class="jade-btn" type="button">오늘의 수련 3분 하기</button>` : ""}
+      <button id="restartBtn" class="small" type="button">1층부터 새로 도전하기</button>
       <button id="otherBtn" class="small" type="button">다른 이름으로 시작하기</button>
     </div>
   `, "bg1", "bg1.webp");
 
+  if ($("dailyBtn3")) $("dailyBtn3").onclick = () => dailyPage();
   $("resumeBtn").onclick = () => {
     if (allCleared) {
       journalPage();
@@ -2346,7 +2552,9 @@ function resumePage() {
   };
   $("restartBtn").onclick = () => {
     const nm = state.name, first = state.first, col = state.avatar?.color || 0;
+    const keptDaily = state.daily;
     state = newState(nm, first, col);
+    state.daily = keptDaily || {};
     stopMic();
     save();
     lastTowerVisualFloor = 1;
@@ -2425,6 +2633,7 @@ function towerPageNow(animateAscent = true) {
         <button class="primary wide" id="enterFloorBtn" type="button">
           ${isSummitReady ? "수련 일지 펼치기" : "관문에 들기"}
         </button>
+        ${dailyOpen() ? `<button type="button" id="dailyBtn">${today().done ? `오늘의 수련 마침 ${ico("icoCheck")}` : "오늘의 수련 3분"}</button>` : ""}
       </div>
     </div>
   `, "tower", "");
@@ -2554,6 +2763,7 @@ function towerPageNow(animateAscent = true) {
     };
   }
 
+  if ($("dailyBtn")) $("dailyBtn").onclick = () => dailyPage();
   $("enterFloorBtn").onclick = () => {
     if (isSummitReady) journalPage();
     else startFloorIntro(displayFloor);
@@ -3591,9 +3801,9 @@ function runPitchSequence({ floorNum, titleLabel, targetList, onComplete, allowP
     $("listenNote").onclick = () => performSound("target", targetHz);
     updateSoundUI();
     bindMic(renderNoteScreen);
-    if (practice && $("practiceSkip")) $("practiceSkip").onclick = () => finishNote(true);
+    if (practice && $("practiceSkip")) $("practiceSkip").onclick = () => { practiceSkips++; finishNote(true); };
     tourNext = skipAll;
-    if (typeof onScreen === "function") onScreen();
+    if (typeof onScreen === "function" && micReady()) onScreen(idx);
 
     let ended = false;
     let heldSince = null;
@@ -4156,6 +4366,7 @@ function journalPageNow() {
 
       <div class="journal-acts">
         <button class="primary" id="songBtn" type="button">한 곡 불러 가기 ${ico("icoArrow")}</button>
+        <button class="jade-btn" id="dailyBtn2" type="button">오늘의 수련 3분</button>
         <button class="small" id="viewTowerEndBtn" type="button">백음탑 보기</button>
         <button class="small" id="againBtn" type="button">1층부터 다시</button>
         <button class="small" id="switchUserBtn" type="button">다른 수련생</button>
@@ -4164,10 +4375,13 @@ function journalPageNow() {
   `, "bg6", "bg6.webp");
 
   $("songBtn").onclick = () => songMenuPage();
+  $("dailyBtn2").onclick = () => dailyPage();
   $("viewTowerEndBtn").onclick = () => towerPage(false);
   $("againBtn").onclick = () => {
     const nm = state.name, first = state.first, col = state.avatar?.color || 0;
+    const keptDaily = state.daily;
     state = newState(nm, first, col);
+    state.daily = keptDaily || {};
     save();
     lastTowerVisualFloor = 1;
     towerPage(false);
@@ -4204,9 +4418,9 @@ function setFluteTo(fingering) {
     if (label && label.textContent !== holeText(v)) label.textContent = holeText(v);
   });
 }
-function runRhythm(song, { onReady = null, onComplete }) {
-  const f = { name: "보너스 · 곡 연주", bgKey: "bg6", bg: "bg6.webp" };
-  const again = () => runRhythm(song, { onReady, onComplete });
+function runRhythm(song, { onReady = null, onComplete, title = "" }) {
+  const f = title ? DAILY_F(title) : { name: "보너스 · 곡 연주", bgKey: "bg6", bg: "bg6.webp" };
+  const again = () => runRhythm(song, { onReady, onComplete, title });
   if (needsCalibrationBeforePlay()) { runCalibrationChallenge(9, again); return; }
   const line = songTimeline(song), total = line[line.length - 1].at + line[line.length - 1].len;
   currentSong = song;
@@ -4588,6 +4802,8 @@ function summarizeRecord(s) {
     fingerWrong: top(s.totalWrong),
     playMiss: top(s.playErrors),
     songs: `${songsCleared}/${SONGS.length}`,
+    days: Object.values(normalizeDaily(s.daily)).filter(x => x.done).length,
+    breath: Math.max(0, ...Object.values(normalizeDaily(s.daily)).map(x => x.long || 0)).toFixed(1),
     test: s.usedTest ? "사용" : "",
     updated: s.updated ? new Date(s.updated).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : ""
   };
@@ -4597,16 +4813,16 @@ function renderRoster() {
   $("rosterBody").innerHTML = rows.length
     ? rows.map(r => `<tr>
         <td><strong>${escapeHTML(r.name)}</strong></td><td>${r.progress}</td><td>${r.cleared}/9</td><td>${r.scrolls}/3</td>
-        <td>${r.fingerWrong || "—"}</td><td>${r.playMiss || "—"}</td><td>${r.songs}</td><td>${r.test}</td><td>${r.updated}</td>
+        <td>${r.fingerWrong || "—"}</td><td>${r.playMiss || "—"}</td><td>${r.songs}</td><td>${r.days}일</td><td>${r.breath > 0 ? r.breath + "초" : "—"}</td><td>${r.test}</td><td>${r.updated}</td>
       </tr>`).join("")
-    : `<tr><td colspan="9" class="muted">이 기기에 저장된 학생 기록이 아직 없습니다.</td></tr>`;
+    : `<tr><td colspan="11" class="muted">이 기기에 저장된 학생 기록이 아직 없습니다.</td></tr>`;
   $("rosterCount").textContent = `이 기기에 저장된 수련생 ${rows.length}명`;
 }
 function downloadRosterCsv() {
   const rows = readAllRecords().map(summarizeRecord);
-  const head = ["이름", "진행", "통과 층수", "비급", "운지 오답 많은 음", "연주 미달 많은 음", "곡 통과", "체험 모드", "마지막 기록"];
+  const head = ["이름", "진행", "통과 층수", "비급", "운지 오답 많은 음", "연주 미달 많은 음", "곡 통과", "매일 수련(일)", "가장 긴 숨(초)", "체험 모드", "마지막 기록"];
   const esc = v => `"${String(v).replace(/"/g, '""')}"`;
-  const lines = [head, ...rows.map(r => [r.name, r.progress, r.cleared, r.scrolls, r.fingerWrong, r.playMiss, r.songs, r.test, r.updated])]
+  const lines = [head, ...rows.map(r => [r.name, r.progress, r.cleared, r.scrolls, r.fingerWrong, r.playMiss, r.songs, r.days, r.breath, r.test, r.updated])]
     .map(row => row.map(esc).join(","));
   const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
