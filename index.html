@@ -417,6 +417,7 @@ button.hole::after{content:"";position:absolute;inset:0 -35%;}
 .hole-core{display:block;width:calc(var(--fh)*.043);height:calc(var(--fh)*.043);border-radius:50%;background:radial-gradient(circle at 50% 38%,#000 42%,#2a1505 78%,#5e3a17);box-shadow:0 .06rem 0 rgba(255,236,190,.4);transition:transform .15s}
 .hole-core.closed{width:calc(var(--fh)*.2);height:calc(var(--fh)*.088);border-radius:0;box-shadow:none;background:var(--finger) center/100% 100% no-repeat;transform:translateX(34%);animation:press .22s var(--ease)}
 .back-hole .hole-core.closed{background-image:var(--thumb);transform:translateX(-30%);animation-name:pressL}
+.blow-here{position:absolute;right:50%;top:3.2%;transform:translateY(-50%);display:flex;align-items:center;gap:calc(var(--fh)*.012);margin-right:calc(var(--fh)*.066);font-family:var(--head);font-size:1.12rem;line-height:1;color:var(--gold);white-space:nowrap}.blow-here svg{width:calc(var(--fh)*.066);height:calc(var(--fh)*.047);fill:none;stroke:var(--jade-soft);stroke-width:2.4;stroke-linecap:round}
 .back-hole .hole-label{padding-right:calc(var(--fh)*.135);color:var(--jade)}
 .back-hole .hole-state{padding-left:1rem}
 .back-hole .hole-core.open{outline:.1rem dashed var(--jade);outline-offset:.24rem}
@@ -2444,19 +2445,22 @@ const FLUTE_SVG = `<svg class="flute-art" viewBox="0 0 40 620" preserveAspectRat
   ${[130, 333, 436].map(x => `<rect x="${x - 4}" y="3" width="8" height="34" rx="2.5" fill="url(#nodeV)" stroke="#47290e" stroke-width=".8"/>`).join("")}
   <ellipse cx="17" cy="20" rx="5.5" ry="15" fill="#1c0e05" stroke="#47290e" stroke-width="1"/>
   <ellipse cx="18" cy="20" rx="2.5" ry="9" fill="#050201"/>
-  <path d="M30 5 C31 18 54 18 56 5 Z" fill="#2a160a" stroke="#47290e" stroke-width=".9"/>
-  <path d="M33 6 C35 14 51 14 53 6" fill="none" stroke="#e8c98c" stroke-width="1" opacity=".5"/>
   <ellipse cx="568" cy="20" rx="4.5" ry="15" fill="#8d5d2b" stroke="#47290e" stroke-width="1"/>
   <rect x="538" y="3.5" width="14" height="33" rx="2" fill="#a4281c" stroke="#5c120b" stroke-width=".8"/>
   <path d="M538 8 L552 14 M538 15 L552 21 M538 22 L552 28 M538 29 L552 35" stroke="#e58a76" stroke-width="1" opacity=".55"/>
   <circle cx="574" cy="20" r="5" fill="#b4301f" stroke="#5c120b" stroke-width=".8"/>
   <path d="M577 20 C588 12 598 16 608 10 M577 21 C590 24 598 26 610 32 M577 20 C590 20 600 21 612 21" fill="none" stroke="#b4301f" stroke-width="2" stroke-linecap="round"/>
-</g></svg>`;
+</g>
+  <path d="M10.5 20 C10.5 57 29.5 57 29.5 20 C26 23.4 14 23.4 10.5 20 Z" fill="#f0d6a0" stroke="#47290e" stroke-width=".8"/>
+  <path d="M12.6 19 C12.6 50 27.4 50 27.4 19 Z" fill="#1c0e05"/>
+  <path d="M15.4 20 C15.6 40 24.4 40 24.6 20 Z" fill="#050201"/>
+</svg>`;
 function fluteMarkup(fingering, interactive = false, prefix = "flute") {
   const xs = [12.4, 29, 45.5, 62, 78.5];
   return `<div class="flute-wrap">
     <div class="flute" aria-label="단소 운지 그림">
       ${FLUTE_SVG}
+      <div class="blow-here"><span>부는 곳</span><svg viewBox="0 0 34 24" aria-hidden="true"><path d="M2 6 C10 1 15 10 25 6 M2 13 C11 8 17 17 31 12 M2 20 C10 15 15 23 25 18"/></svg></div>
       ${fingering.map((v, i) => `<div class="hole-row ${i === 0 ? "back-hole" : ""}" style="top:${xs[i]}%">
           <span class="hole-label">${holes[i]}</span>
           ${interactive
