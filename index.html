@@ -631,6 +631,7 @@ dialog .box{width:100%;border-top:.1rem solid rgba(60,38,14,.35);padding-top:1re
 .lite .mists{display:none}.lite .scene-bg img,.lite .talk-hero{animation:none}
 
 /* 녹음 고르기 · 평가 */
+.sent{font-style:normal;font-family:var(--head);color:#1c7a6f}.take-no input.code{width:6rem;letter-spacing:.12em}#keyText{width:100%;box-sizing:border-box;padding:.6rem;border:.08rem solid rgba(60,38,14,.45);border-radius:.25rem;background:#fffaf0;color:#2a1c10}
 .grade-list button::before,.lv::before,.phrases button::before{display:none!important}
 .scroll-panel:has(.takes){gap:.45rem;padding-block:1.1rem .8rem}.scroll-panel:has(.takes) .plaque,.scroll-panel:has(.takes)>.song-strip,.scroll-panel:has(.takes) .take-hide{display:none}.scroll-panel:has(.takes) .result-stamp{zoom:.55;margin:0}.scroll-panel:has(.takes) h2{font-size:1.5rem}.scroll-panel:has(.takes) .score{font-size:1.9rem}.takes.box{gap:.5rem;padding-block:.6rem .3rem}
 .takes{width:100%;text-align:left}.takes h3 small{font:.86rem var(--body,serif)}.take-list{display:grid;gap:.35rem;width:100%}
@@ -899,6 +900,10 @@ b.l{color:#1b6f67}b.r{color:#b8432a}
   </div>
 </dialog>
 
+<dialog id="keyDialog" aria-labelledby="keyTitle"><form method="dialog" class="stack center"><h2 id="keyTitle">선생님 확인</h2>
+  <p>드라이브의 ‘단소 녹음 제출함’에 있는 <b>선생님용 안내</b>의 주소를 한 번 열면 이 창은 다시 나오지 않습니다.<br>주소를 여기에 붙여넣어도 됩니다.</p>
+  <input type="text" id="keyText" autocomplete="off" aria-label="선생님용 주소"><p id="keySay" class="seal-text small-text" role="alert"></p>
+  <div class="row"><button type="button" id="keyNo">닫기</button><button type="submit" class="primary" id="keyYes">확인</button></div></form></dialog>
 <dialog id="tourDialog" aria-labelledby="tourTitle">
   <div class="stack">
     <h2 id="tourTitle">어느 단계를 볼까요</h2>
@@ -4657,7 +4662,7 @@ function songRoadNow(long) {
         <span>${seal(rec.halves[0])}${go(0, h - 1, "앞 절반 잇기")}</span><span>${seal(rec.halves[1])}${go(h, n - 1, "뒤 절반 잇기")}</span>
         <span>${rec.cleared ? `<span class="road-seal on">완주</span>` : seal(false)}${go(0, n - 1, "처음부터 끝까지")}</span>
       </div>
-      <label class="rec-check"><input type="checkbox" id="longRecCheck" ${testMode ? "disabled" : longWantRec ? "checked" : ""}><span>내 연주 녹음하기 <small class="muted">(듣고 골라서 제출할 수 있습니다. 게임이 어디로도 보내지 않습니다)</small></span></label>
+      <label class="rec-check"><input type="checkbox" id="longRecCheck" ${testMode ? "disabled" : longWantRec ? "checked" : ""}><span>내 연주 녹음하기 <small class="muted">(듣고 제일 잘된 것을 골라 제출할 수 있습니다)</small></span></label>
       <div class="row">${rec.best ? `<span class="small-text jade">완주 최고 ${rec.best} / ${rec.total}</span>` : ""}${songPreviewBtn(songCut(long, 0, n - 1), "전체 듣기")}${takesButton()}<button type="button" class="small" id="roadBack">곡 목록으로</button></div>
     </div>`, "bg6", "bg6.webp");
   $("longRecCheck").onchange = e => { longWantRec = e.target.checked; };
@@ -5001,7 +5006,7 @@ function songMenuPageNow() {
       <div class="long-list">${LONG_SONGS.map(l => { const q = longRec(l), k = q.parts.filter(Boolean).length; return `<button type="button" class="long-card" data-long="${l.id}"><small>긴 곡 완주</small><b>${l.name}</b><span>${l.sub}</span><em>${q.cleared ? "완주함" : k ? `${k} / ${l.parts.length}구간 익힘` : `${l.parts.length}구간 · 약 ${Math.round(l.parts.reduce((t, x) => t + x.d.reduce((m, y) => m + y, 0), 0) * l.beat[1] / 10000) * 10}초`}</em></button>`; }).join("")}</div>
       <label class="rec-check">
         <input type="checkbox" id="recCheck" ${testMode ? "disabled" : ""}>
-        <span>내 연주 녹음하기 <small class="muted">(듣고 골라서 제출할 수 있습니다. 게임이 어디로도 보내지 않습니다)</small></span>
+        <span>내 연주 녹음하기 <small class="muted">(듣고 제일 잘된 것을 골라 제출할 수 있습니다)</small></span>
       </label>
       <div class="row">${takesButton()}<button id="songBackBtn" type="button">수련 일지로 돌아가기</button></div>
     </div>
@@ -5153,11 +5158,12 @@ function takesBox(song) {
   if (!mine.length) return "";
   return `<div class="box stack takes" data-takes="${escapeHTML(song)}">
     <h3>내 녹음 <small class="muted">${song} · ${TAKE_MAX}개까지 남습니다. 듣고 제일 잘된 것을 고르십시오.</small></h3>
-    <div class="take-list">${mine.map((t, i) => `<label class="take"><input type="radio" name="take-${escapeHTML(song)}" value="${t.id}" ${t.picked ? "checked" : ""}><span><b>${i + 1}번째</b> ${t.score} / ${t.count}</span><audio controls preload="metadata" src="${t.url}"></audio></label>`).join("")}</div>
+    <div class="take-list">${mine.map((t, i) => `<label class="take"><input type="radio" name="take-${escapeHTML(song)}" value="${t.id}" ${t.picked ? "checked" : ""}><span><b>${i + 1}번째</b> ${t.score} / ${t.count}${t.sent ? ` <em class="sent">제출함</em>` : ""}</span><audio controls preload="metadata" src="${t.url}"></audio></label>`).join("")}</div>
     <div class="row"><label class="take-no">내 번호 <input type="number" inputmode="numeric" min="1" max="99" value="${state?.no || ""}" aria-label="내 번호"> 번</label>
-      <button type="button" class="primary" data-act="save">제출 파일 만들기</button>${canSend(mine[0]) ? `<button type="button" class="jade-btn" data-act="send">바로 보내기</button>` : ""}</div>
+      ${inboxOn() ? `<label class="take-no">학급 코드 <input type="text" class="code" inputmode="numeric" maxlength="8" autocomplete="off" value="${escapeHTML(kept(CODE_KEY))}" aria-label="학급 코드"></label><button type="button" class="primary" data-act="submit">선생님께 제출</button>` : ""}
+      <button type="button" class="${inboxOn() ? "small" : "primary"}" data-act="save">${inboxOn() ? "파일로 저장" : "제출 파일 만들기"}</button>${canSend(mine[0]) && !inboxOn() ? `<button type="button" class="jade-btn" data-act="send">바로 보내기</button>` : ""}</div>
     <p class="small-text take-say" role="status"></p>
-    <p class="small-text muted">녹음은 이 기기 안에만 있고, 게임이 어디로도 보내지 않습니다. 게임을 닫거나 다른 이름으로 들어가면 사라집니다.</p>
+    <p class="small-text muted">${inboxOn() ? "‘선생님께 제출’을 누른 녹음만 번호와 함께 선생님께 갑니다. 이름은 보내지 않습니다. 내지 않은 녹음은" : "녹음은 이 기기 안에만 있고, 게임이 어디로도 보내지 않습니다."} 게임을 닫거나 다른 이름으로 들어가면 사라집니다.</p>
   </div>`;
 }
 function fixLength(au) {                   /* 녹음 파일에 길이 정보가 없는 브라우저 보정 */
@@ -5169,14 +5175,31 @@ function fixLength(au) {                   /* 녹음 파일에 길이 정보가 
 }
 function bindTakes() {
   stage.querySelectorAll(".takes").forEach(box => {
-    const song = box.dataset.takes, no = box.querySelector(".take-no input"), say = (t, bad) => { const p = box.querySelector(".take-say"); p.textContent = t; p.classList.toggle("seal-text", !!bad); };
+    const song = box.dataset.takes, no = box.querySelector(".take-no input"), code = box.querySelector("input.code"), say = (t, bad) => { const p = box.querySelector(".take-say"); p.textContent = t; p.classList.toggle("seal-text", !!bad); };
     box.querySelectorAll("audio").forEach(au => { fixLength(au); au.addEventListener("play", () => box.querySelectorAll("audio").forEach(o => { if (o !== au) o.pause(); })); });
     box.querySelectorAll("[type=radio]").forEach(r => { r.onchange = () => takes.forEach(t => { if (t.song === song) t.picked = String(t.id) === r.value; }); });
-    const file = () => {
+    const number = () => {
       const n = Number(no.value);
-      if (!Number.isInteger(n) || n < 1 || n > 99) { say("먼저 내 번호를 적으십시오.", true); no.focus(); return null; }
+      if (!Number.isInteger(n) || n < 1 || n > 99) { say("먼저 내 번호를 적으십시오.", true); no.focus(); return 0; }
       if (state && !tour) { state.no = n; save(); }
-      return takeFile(takes.find(t => t.song === song && t.picked), n);
+      return n;
+    }, chosen = () => takes.find(t => t.song === song && t.picked);
+    const file = () => { const n = number(); return n ? takeFile(chosen(), n) : null; };
+    const submit = box.querySelector("[data-act=submit]");
+    if (submit) submit.onclick = async () => {
+      const n = number(), t = chosen(), c = code.value.trim();
+      if (!n) return;
+      if (!c) { say("선생님이 알려 준 학급 코드를 적으십시오.", true); code.focus(); return; }
+      if (t.sent && !confirm("이미 제출한 녹음입니다. 한 번 더 낼까요?")) return;
+      submit.disabled = true; say("선생님께 보내고 있습니다. 잠시만 기다리십시오.");
+      try {
+        await sendTake(t, n, c);
+        kept(CODE_KEY, c);
+        const row = box.querySelector(`input[value="${t.id}"]`)?.nextElementSibling;
+        if (row && !row.querySelector(".sent")) row.insertAdjacentHTML("beforeend", ' <em class="sent">제출함</em>');
+        say(`${n}번 녹음을 선생님께 냈습니다. 수고했습니다!`); sfx("good");
+      } catch (e) { say(`${e.message} 녹음은 그대로 있습니다.`, true); }
+      submit.disabled = false;
     };
     box.querySelector("[data-act=save]").onclick = () => { const f = file(); if (f) { saveFile(f); say(`‘${f.name}’을 만들었습니다. 선생님이 알려 준 곳에 올리십시오.`); } };
     const send = box.querySelector("[data-act=send]");
@@ -5194,6 +5217,81 @@ function takesPage(back) {
   $("takesBack").onclick = back;
 }
 const takesButton = () => takes.length ? `<button type="button" class="small jade-btn" id="takesOpen">내 녹음 고르기 (${takes.length})</button>` : "";
+
+/* =====================================================================
+   [선생님께 제출] 아이가 '제출'을 누른 녹음만 선생님 드라이브로 보낸다.
+   - 이름은 보내지 않고 번호만 보낸다. 학급 코드를 모르면 낼 수 없다.
+   - 목록 보기와 듣기는 선생님 열쇠가 있는 컴퓨터에서만 된다.
+   ===================================================================== */
+const INBOX_URL = "https://script.google.com/macros/s/AKfycbxzTd4SiFv6dGrRfCToBAlgBOk861bwK-oLRVOrbWnt8-dvu11sdZo5wAAMjZiHKuQX/exec";
+const CODE_KEY = "danso_class_code", TEACHER_KEY = "danso_teacher_key";
+const kept = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ""; v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} return v || ""; };
+const inboxOn = () => /^https?:/.test(INBOX_URL);
+function takeKey() {                           /* 선생님용 주소로 한 번 들어오면 기억하고, 주소창에서는 지운다 */
+  if (!/[#&]key=/.test(location.hash)) return;
+  const k = /[#&]key=([A-Za-z0-9]{20,64})/.exec(location.hash);
+  if (k) kept(TEACHER_KEY, k[1]);
+  history.replaceState(null, "", location.pathname + location.search);
+}
+takeKey();
+window.addEventListener("hashchange", takeKey);
+async function inbox(body, ms = 60000) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), ms);
+  try {
+    const r = await fetch(INBOX_URL, { method: "POST", body: JSON.stringify(body), signal: stop.signal, credentials: "omit", redirect: "follow" });
+    const out = JSON.parse(await r.text());
+    if (!out.ok) { const e = new Error(out.why || ""); e.said = true; throw e; }
+    return out;
+  } catch (e) {
+    if (e.said) throw e;
+    const x = new Error(navigator.onLine === false ? "인터넷이 끊겼습니다. 연결을 확인하십시오." : "선생님께 닿지 못했습니다. 잠시 뒤 다시 누르십시오."); throw x;
+  } finally { clearTimeout(timer); }
+}
+const toBase64 = blob => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(",")[1]); f.onerror = no; f.readAsDataURL(blob); });
+function fromBase64(text) { const raw = atob(text), out = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out; }
+async function sendTake(t, no, code) {
+  const f = takeFile(t, no);
+  await inbox({ act: "submit", code, no, song: t.song, score: t.score, count: t.count, ext: audioExt(t.blob.type), data: await toBase64(f) });
+  t.sent = new Date();
+}
+/* 선생님: 제출된 녹음 불러오기 */
+let gradeBusy = false;
+async function gradeLoad() {
+  if (gradeBusy) return;
+  const say = t => { if (screen === "grade") $("gradeSay").textContent = t; };
+  let key = kept(TEACHER_KEY);
+  if (!key) { $("keyDialog").showModal(); return; }
+  gradeBusy = true;
+  try {
+    say("제출된 녹음을 찾고 있습니다.");
+    const all = (await inbox({ act: "list", key })).files, have = new Set(gradeList.map(g => g.drive)), want = all.filter(f => !have.has(f.id));
+    if (!want.length) { say(all.length ? "새로 들어온 녹음이 없습니다." : "아직 제출된 녹음이 없습니다."); return; }
+    let n = 0, lost = 0; const got = [], line = [...want];
+    say(`녹음 ${want.length}개를 불러오고 있습니다.`);
+    await Promise.all([0, 1, 2, 3].map(async () => {
+      for (let f; (f = line.shift());) {
+        try { const r = await inbox({ act: "get", key, id: f.id }); const x = new File([fromBase64(r.data)], f.name, { type: typeByName(f.name) }); x.drive = f.id; got.push(x); }
+        catch { lost++; }
+        say(`녹음을 불러오고 있습니다. ${++n} / ${want.length}`);
+      }
+    }));
+    if (screen === "grade") await gradeAdd(got);
+    if (lost) say(`${got.length}개를 넣었고, ${lost}개는 불러오지 못했습니다. 다시 눌러 주십시오.`);
+  } catch (e) {
+    say(e.message);
+    if (/열쇠/.test(e.message)) kept(TEACHER_KEY, "");
+  } finally { gradeBusy = false; }
+}
+async function gradeTrash() {
+  const ids = gradeList.filter(g => g.drive).map(g => g.drive);
+  if (!ids.length || gradeBusy || !confirm(`드라이브에 있는 제출 녹음 ${ids.length}개를 휴지통으로 옮길까요?\n결과 표를 먼저 저장했는지 확인하십시오. 휴지통에서 30일 안에는 되살릴 수 있습니다.`)) return;
+  gradeBusy = true;
+  try {
+    const r = await inbox({ act: "trash", key: kept(TEACHER_KEY), ids });
+    gradeList = gradeList.filter(g => !g.drive); gradeAt = 0;
+    gradeNote = `녹음 ${r.done}개를 드라이브 휴지통으로 옮겼습니다.`; gradePage();
+  } catch (e) { $("gradeSay").textContent = e.message; } finally { gradeBusy = false; }
+}
 
 /* =====================================================================
    [녹음 평가] 교사용. 파일을 한꺼번에 넣고 차례로 들으며 평가한다.
@@ -5236,10 +5334,10 @@ async function gradeAdd(files) {
     if (/\.zip$/i.test(f.name)) { try { list = await unzip(f); } catch { bad++; continue; } }
     else if (!AUDIO_NAME.test(f.name)) { bad++; continue; }
     for (const a of list) {
-      const short = a.name.split("/").pop().normalize("NFC"), key = `${short}|${a.size}`;
-      if (gradeList.some(g => g.key === key)) { same++; continue; }
+      const short = a.name.split("/").pop().normalize("NFC"), key = `${short}|${a.size}`, had = gradeList.find(g => g.key === key);
+      if (had) { if (a.drive) had.drive = a.drive; same++; continue; }
       const m = /(\d{1,2})번_(.+)_(\d+)-(\d+)_(\d{4})/.exec(short), info = await readInfo(a) || (m ? { no: Number(m[1]), song: m[2].replace(/_/g, " "), score: Number(m[3]), count: Number(m[4]) } : {});
-      gradeList.push({ key, name: a.name.normalize("NFC"), short, blob: new Blob([a], { type: typeByName(short) }), info, sample: !!info.sample });
+      gradeList.push({ key, name: a.name.normalize("NFC"), short, blob: new Blob([a], { type: typeByName(short) }), info, sample: !!info.sample, drive: a.drive || "" });
       added++;
     }
   }
@@ -5255,12 +5353,12 @@ function gradePage(play = false) {
   const g = gradeList[gradeAt], done = gradeList.filter(gradeDone).length;
   const pick = `<label class="file-btn">녹음 파일 넣기<input type="file" id="gradeFile" multiple accept="audio/*,.webm,.m4a,.ogg,.wav,.mp3,.zip"></label>`;
   let body;
-  if (!g) body = `<div class="grade-empty"><p>아이들이 낸 녹음 파일을 한꺼번에 넣으십시오.<br>과제방에서 받은 <b>zip 파일</b>을 그대로 넣어도 됩니다.</p>${pick}<button type="button" class="small" id="gradeSample">예시 녹음으로 해 보기</button><p class="small-text muted">파일을 이 화면으로 끌어다 놓아도 됩니다.</p></div>`;
+  if (!g) body = `<div class="grade-empty">${inboxOn() ? `<p>아이들이 낸 녹음을 불러와 차례로 듣고 평가합니다.</p><button type="button" class="primary" id="gradeLoad">제출된 녹음 불러오기</button><p class="muted">파일로 받은 녹음이나 zip 파일도 넣을 수 있습니다.</p>` : `<p>아이들이 낸 녹음 파일을 한꺼번에 넣으십시오.<br>과제방에서 받은 <b>zip 파일</b>을 그대로 넣어도 됩니다.</p>`}${pick}<button type="button" class="small" id="gradeSample">예시 녹음으로 해 보기</button><p class="small-text muted">파일을 이 화면으로 끌어다 놓아도 됩니다.</p></div>`;
   else {
     gradeUrl = URL.createObjectURL(g.blob);
     const k = markOf(g), i = g.info, no = k.no ?? i.no ?? "";
     body = `<div class="grade-cols">
-      <div class="grade-side"><div class="grade-list" role="list">${gradeList.map((x, n) => `<button type="button" class="${n === gradeAt ? "on" : ""}" data-go="${n}"><b>${markOf(x).no ?? x.info.no ?? "?"}번</b><span>${escapeHTML(x.info.song || x.short)}</span><i>${gradeDone(x) ? "완료" : ""}</i></button>`).join("")}</div>${pick}</div>
+      <div class="grade-side"><div class="grade-list" role="list">${gradeList.map((x, n) => `<button type="button" class="${n === gradeAt ? "on" : ""}" data-go="${n}"><b>${markOf(x).no ?? x.info.no ?? "?"}번</b><span>${escapeHTML(x.info.song || x.short)}</span><i>${gradeDone(x) ? "완료" : ""}</i></button>`).join("")}</div>${inboxOn() ? `<button type="button" class="small jade-btn" id="gradeLoad">새 제출 불러오기</button>` : ""}${pick}</div>
       <div class="grade-main">
         <div class="grade-top"><label>번호 <input type="number" id="gradeNo" min="1" max="99" value="${no}"></label><strong>${escapeHTML(i.song || g.short)}</strong>
           <span class="muted small-text">${i.count ? `게임 점수 ${i.score} / ${i.count}` : "게임 점수 없음"}${i.slow === undefined ? "" : i.slow ? " · 느리게" : " · 보통 빠르기"}${i.at ? ` · ${new Date(i.at).getMonth() + 1}월 ${new Date(i.at).getDate()}일` : ""}${g.sample ? " · <b class=\"r\">예시</b>" : ""}</span></div>
@@ -5274,15 +5372,17 @@ function gradePage(play = false) {
   }
   showPage("grade", `<div class="scroll-panel grade" id="gradeDrop">
     <div class="grade-head"><h2>녹음 평가</h2><span id="gradeSay" role="status">${gradeNote || (g ? `${gradeList.length}개 가운데 ${done}개 평가함` : "")}</span>
-      <span class="row">${g ? `<button type="button" class="jade-btn small" id="gradeCsv">결과 표 저장</button><button type="button" class="small" id="gradeClear">모두 비우기</button>` : ""}<button type="button" class="small" id="gradeExit">나가기</button></span></div>
+      <span class="row">${g ? `<button type="button" class="jade-btn small" id="gradeCsv">결과 표 저장</button><button type="button" class="small" id="gradeClear">모두 비우기</button>${gradeList.some(x => x.drive) ? `<button type="button" class="small" id="gradeTrash">드라이브에서 지우기</button>` : ""}` : ""}<button type="button" class="small" id="gradeExit">나가기</button></span></div>
     ${body}
-    <p class="small-text muted">녹음은 이 컴퓨터에서만 열리고 어디로도 보내지 않습니다. 평가와 의견만 이 브라우저에 남습니다. 게임 점수는 참고로만 보십시오.</p>
+    <p class="small-text muted">평가와 의견은 이 컴퓨터의 브라우저에만 남으니 결과 표를 꼭 저장하십시오. 게임 점수는 참고로만 보십시오.</p>
   </div>`, "bg3", "bg3.webp");
   gradeNote = "";
   bindGrade(g, play);
 }
 function bindGrade(g, play) {
   const box = $("gradeDrop"), stat = () => { $("gradeSay").textContent = `${gradeList.length}개 가운데 ${gradeList.filter(gradeDone).length}개 평가함`; };
+  if ($("gradeLoad")) $("gradeLoad").onclick = gradeLoad;
+  if ($("gradeTrash")) $("gradeTrash").onclick = gradeTrash;
   $("gradeFile").onchange = e => gradeAdd([...e.target.files]);
   box.ondragover = e => { e.preventDefault(); box.classList.add("drop"); };
   box.ondragleave = e => { if (!box.contains(e.relatedTarget)) box.classList.remove("drop"); };
@@ -5568,6 +5668,12 @@ $("testToggle").addEventListener("change", e => changeMode(e.target.checked));
 $("modeBanner").onclick = () => changeMode(false);
 $("blowHelpClose").onclick = () => $("blowHelp").close();
 $("tourToggle").addEventListener("change", e => setTour(e.target.checked));
+$("keyNo").onclick = () => $("keyDialog").close();
+$("keyYes").onclick = e => {
+  const k = /(?:key=|^)([A-Za-z0-9]{20,64})$/.exec($("keyText").value.trim());
+  if (!k) { e.preventDefault(); $("keySay").textContent = "주소를 끝까지 붙여넣었는지 확인하십시오."; return; }
+  kept(TEACHER_KEY, k[1]); $("keyText").value = ""; $("keySay").textContent = ""; setTimeout(gradeLoad, 50);
+};
 $("openGrade").onclick = () => { $("fieldSettings").close(); stopMic(); if (tour) setTour(false); if (state) save(); state = null; gradePage(); };
 $("tourFloors").onclick = openTourDialog;
 $("tourStep").onclick = tourGo;
