@@ -5090,7 +5090,8 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     save();
     stopPlaybackAudio();
-    if (currentRestart && (testMode || stream || micPending)) {
+    if (tour) tourQuiet();
+    if (!(tour && testMode) && currentRestart && (testMode || stream || micPending)) {
       disconnectMic("화면을 잠시 떠났습니다.");
     }
   } else if (micLost) {
@@ -5111,6 +5112,7 @@ window.addEventListener("resize", sizeFx);
 requestAnimationFrame(fxLoop);
 updateSoundUI();
 startPage();
+if (/[?&]demo=1/.test(location.search)) setTour(true);
 </script>
 </body>
 </html>
