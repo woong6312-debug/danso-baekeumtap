@@ -630,7 +630,7 @@ dialog .box{width:100%;border-top:.1rem solid rgba(60,38,14,.35);padding-top:1re
 
 /* 둘러보기 */
 #tourBar{position:fixed;z-index:32;top:.75rem;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.7rem;white-space:nowrap;font-size:.86rem;color:var(--gold)}
-.tour #modeBanner,.tour .hud-chip,.tour #simDropBtn,.tour #simSamePair,.tour #simEdge{display:none}.tour .sim-bar:not(:has(#simLow,#simWrong,#simFlip)){display:none}body.tour.testing[data-kind=arena] .app-main:not(:has(#simLow,#simWrong,#simFlip)){padding-bottom:1.3rem}#tourStep{min-width:8.4rem}@media (max-width:1100px){#tourBar span{display:none}}@media (orientation:portrait){.tour #towerQuickBtn,.tour #guideButton{display:none!important}.tour #tourBar{gap:.4rem;left:43%}}
+.tour #modeBanner,.tour .hud-chip,.tour #simDropBtn,.tour #simSamePair,.tour #simEdge{display:none}.tour:has(.mirror) .sim-bar{display:none}body.tour.testing[data-kind=arena]:has(.mirror) .app-main{padding-bottom:1.3rem}.tour .sim-bar:not(:has(#simLow,#simWrong,#simFlip)){display:none}body.tour.testing[data-kind=arena] .app-main:not(:has(#simLow,#simWrong,#simFlip)){padding-bottom:1.3rem}#tourStep{min-width:8.4rem}@media (max-width:1100px){#tourBar span{display:none}}@media (orientation:portrait){.tour #towerQuickBtn,.tour #guideButton{display:none!important}.tour #tourBar{gap:.4rem;left:43%}}
 .tour-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;width:100%}
 @media (orientation:portrait){.tour .avatar-meta,#tourBar span{display:none}#tourBar{left:42%}}
 @media (orientation:landscape){.scroll-panel .stack.full{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:.6rem 1.2rem}}
@@ -1621,7 +1621,15 @@ function openTourDialog() {
   $("tourGrid").innerHTML = TOWER_FLOORS.map(f => {
     const [no, name] = f.name.split(" · ");
     return `<button type="button" class="small" data-tour="${f.floor}">${no} ${name}</button>`;
-  }).join("") + `<button type="button" class="small jade-btn" data-tour="10">수련 일지</button><button type="button" class="small jade-btn" data-tour="11">곡 연주</button><button type="button" class="small jade-btn" data-tour="12">매일 수련</button>`;
+  }).join("") + `<button type="button" class="small jade-btn" data-tour="10">수련 일지</button><button type="button" class="small jade-btn" data-tour="11">곡 연주</button><button type="button" class="small jade-btn" data-tour="12">매일 수련</button><button type="button" class="small primary" id="tourMirror" style="grid-column:1/-1;justify-self:center">거울 켜기 (카메라로 입 모양 보기)</button>`;
+  $("tourMirror").onclick = () => {
+    $("tourDialog").close();
+    if (!state) state = newState(TOUR_NAME, null, 0);
+    stopMic();
+    jumpToFloor(1);
+    runFirstSound();
+    if ($("mirrorAsk")) $("mirrorAsk").click();
+  };
   $("tourGrid").querySelectorAll("[data-tour]").forEach(btn => {
     btn.onclick = () => {
       const n = Number(btn.dataset.tour);
@@ -3400,7 +3408,7 @@ function lessonPage() {
 function blowScreen({ f, task, title, dots, hint, sim, again }) {
   showPage("sound", `
     <div class="arena">
-      ${arenaHead(f.name, task, dots, `<div class="row" style="flex-wrap:nowrap">${mirrorAllowed && !mirror.on ? `<button type="button" class="small jade-btn" id="mirrorAsk">거울 보기</button>` : ""}<button type="button" class="small" id="blowHelpBtn">소리가 안 나요</button></div>`)}
+      ${arenaHead(f.name, task, dots, `<div class="row" style="flex-wrap:nowrap">${(mirrorAllowed || tour) && !mirror.on ? `<button type="button" class="small jade-btn" id="mirrorAsk">거울 보기</button>` : ""}<button type="button" class="small" id="blowHelpBtn">소리가 안 나요</button></div>`)}
       <div class="${mirror.on ? "mirror-grid" : ""}">${mirror.on ? mirrorMarkup() : ""}<div class="sound-grid">
         <h2>${title}</h2>
         ${ringMarkup(`<svg class="ico big" aria-hidden="true"><use href="#icoWind"/></svg><div class="hz" id="blowSec"></div>`, "息")}
