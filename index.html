@@ -41,7 +41,7 @@ const CONFIG = {
   playCount: 4,
   playPassCount: 3,
   playSeconds: 20,
-  toleranceCents: 50,
+  toleranceCents: 60,
   soundHoldMs: 500,
   pitchHoldMs: 500,
   calibrationMs: 2000,
@@ -630,6 +630,15 @@ dialog .box{width:100%;border-top:.1rem solid rgba(60,38,14,.35);padding-top:1re
 
 .lite .mists{display:none}.lite .scene-bg img,.lite .talk-hero{animation:none}
 
+/* 평가 돌려주기 */
+.take-no input.pin{width:4.6rem}.reply-form{display:flex;flex-wrap:wrap;gap:.8rem 1.4rem;justify-content:center;align-items:center}#stage[data-screen=reply] .scroll-panel{max-width:58rem}#replyPin{width:4.6rem;letter-spacing:.12em}#replyCode{width:6rem;letter-spacing:.12em}
+.reply-list{display:grid;gap:.8rem;width:100%;max-height:27rem;overflow:auto;text-align:left}.reply{padding:.8rem 1.1rem;background:rgba(255,250,240,.62);border-radius:.3rem}.reply header{display:flex;align-items:baseline;gap:1rem;flex-wrap:wrap}.reply header b{font:400 1.45rem var(--head)}.reply em{margin-left:auto;font-style:normal;font-family:var(--head);color:#fff3dc;background:#a8341f;padding:.15rem .7rem;border-radius:.2rem}.reply p{font-size:1.14rem;line-height:1.6;margin:.35rem 0 0}.reply-marks{display:flex;gap:1.1rem;margin-top:.25rem;font-family:var(--head)}.reply-marks b{font-weight:400;color:#1c7a6f}.reply-marks .m1 b{color:#7a5a1c}.reply-marks .m2 b{color:#a8341f}
+.reply-link{all:unset;cursor:pointer;margin-top:.7rem;padding:.35rem .8rem;font:1.1rem var(--head);color:#f1e6cc;text-decoration:underline;text-underline-offset:.3rem;text-shadow:0 .1rem .4rem #000}.reply-link::before{display:none!important}.reply-link:focus-visible{outline:.14rem solid #e0bd74}
+.grade-opts{display:flex;align-items:center;gap:1rem}.grade-opts label{display:flex;align-items:center;gap:.45rem;margin-right:auto}.grade-opts input,.ai-over input{width:1.2rem;height:1.2rem;accent-color:#b1301f}.draft-tag{margin:0 0 -.35rem}.pin-reset{all:unset;cursor:pointer;margin-left:auto;font-size:.88rem;text-decoration:underline;text-underline-offset:.2rem;color:#5a4630!important;text-shadow:none}.pin-reset::before{display:none!important}.pin-reset:focus-visible{outline:.14rem solid #1c7a6f}.phrases .ai-open{margin-left:auto;background:#22343c;color:#f7eed9;box-shadow:none}.phrases .ai-open:hover{background:#2f4751}
+#aiDialog{max-width:44rem}#aiAnswer{width:100%;box-sizing:border-box;padding:.6rem .8rem;border:.08rem solid rgba(60,38,14,.45);border-radius:.25rem;background:#fffaf0;color:#2a1c10;font:1rem/1.5 var(--body,serif)}.ai-over{display:flex;align-items:center;gap:.45rem}
+/* 버릇 */
+.scroll-panel:has(.habits):not(:has(.takes)) .result-stamp{zoom:.72;margin:0}.scroll-panel:has(.habits):not(:has(.takes)) .plaque{display:none}.habits p:has(+button){display:inline}.habits p+button{margin-left:1rem}
+.habits{display:grid;grid-template-columns:auto 1fr;gap:1.1rem;align-items:center;width:100%;box-sizing:border-box;padding:.7rem 1.2rem;background:rgba(28,122,111,.1);border-radius:.3rem;text-align:left}.habits>b{font:400 1.3rem/1.2 var(--head);color:#1c6a60}.habits p{margin:.15rem 0;line-height:1.5}.habits strong{font-weight:400;font-family:var(--head);font-size:1.08rem;color:#8f2416}
 /* 녹음 고르기 · 평가 */
 .sent{font-style:normal;font-family:var(--head);color:#1c7a6f}.take-no input.code{width:6rem;letter-spacing:.12em}#keyText{width:100%;box-sizing:border-box;padding:.6rem;border:.08rem solid rgba(60,38,14,.45);border-radius:.25rem;background:#fffaf0;color:#2a1c10}
 .grade-list button::before,.lv::before,.phrases button::before{display:none!important}
@@ -810,7 +819,7 @@ b.l{color:#1b6f67}b.r{color:#b8432a}
 </main>
 
 <footer class="footer">
-  단소 소리는 이 기기 안에서만 분석하고 밖으로 보내지 않습니다.
+  소리는 이 기기 안에서 분석합니다. 제출을 누른 녹음만 선생님께 갑니다.
 </footer>
 
 <!-- 운지표 다이얼로그 -->
@@ -900,6 +909,12 @@ b.l{color:#1b6f67}b.r{color:#b8432a}
   </div>
 </dialog>
 
+<dialog id="aiDialog" aria-labelledby="aiTitle"><form method="dialog" class="stack"><h2 id="aiTitle" class="center">AI로 의견 다듬기</h2>
+  <p>녹음 결과를 한꺼번에 복사해 쓰시는 AI에 붙여넣으면 문장을 다듬어 줍니다. 이름과 번호, 소리는 들어가지 않습니다.</p>
+  <button type="button" class="primary" id="aiCopy">1. AI에게 물어볼 글 복사</button>
+  <label for="aiAnswer">2. AI가 준 답 붙여넣기</label><textarea id="aiAnswer" rows="6" placeholder="[녹음 1] …"></textarea>
+  <label class="ai-over"><input type="checkbox" id="aiOver"> 내가 직접 고친 의견도 바꾸기</label><p id="aiSay" class="small-text" role="status"></p>
+  <div class="row"><button type="button" id="aiNo">닫기</button><button type="submit" class="primary" id="aiYes">3. 의견 칸에 넣기</button></div></form></dialog>
 <dialog id="keyDialog" aria-labelledby="keyTitle"><form method="dialog" class="stack center"><h2 id="keyTitle">선생님 확인</h2>
   <p>드라이브의 ‘단소 녹음 제출함’에 있는 <b>선생님용 안내</b>의 주소를 한 번 열면 이 창은 다시 나오지 않습니다.<br>주소를 여기에 붙여넣어도 됩니다.</p>
   <input type="text" id="keyText" autocomplete="off" aria-label="선생님용 주소"><p id="keySay" class="seal-text small-text" role="alert"></p>
@@ -1590,7 +1605,7 @@ function updateTour() {
 /* 한 걸음: 지금 화면에서 딱 한 가지만 한다(한 음 불기, 한 문제 풀기, 다음 화면) */
 let tourQuiz = null, tourWasTest = false, tourLock = { ver: -1, until: 0 }, tourRun = null;
 function tourAct() {
-  if (["start", "songMenu", "grade", "takes"].includes(screen)) return null;
+  if (["start", "songMenu", "grade", "takes", "reply"].includes(screen)) return null;
   if (testMode) {
     if (screen === "micCheck") return ["소리 내기", () => { tourBlow(CONFIG.testBaseHz, 900); tourHold(1500); const v = screenVersion; setTimeout(() => { if (tour && v === screenVersion) $("checkNext").click(); }, 1200); }];
     if (screen === "sound" && $("simSound")) return ["소리 내기", () => { $("simSound").click(); const ms = simulatedUntil - now(); tourTone(simulatedHz, ms); tourHold(ms + (stage.textContent.includes("세 번 울리십시오") ? 250 : 1500)); }];
@@ -2197,8 +2212,10 @@ function detectPitch(buffer, sampleRate, isCalibration) {
     const ref = previousPitch || center;
     return Math.abs(centsBetween(a, ref)) - Math.abs(centsBetween(b, ref));
   });
+  heardAbove = hz / folded[0] > 1.5;      /* 접기 전 소리가 한 옥타브 위였는지 */
   return folded[0];
 }
+let heardAbove = false, aboveCount = 0;
 function readAudio(t, needPitch = false, isCalibration = false) {
   if (audioBlocking || resetHoldAfterPlayback) {
     if (!audioBlocking) resetHoldAfterPlayback = false;
@@ -2214,7 +2231,7 @@ function readAudio(t, needPitch = false, isCalibration = false) {
     if (volume < CONFIG.minVolume) clearPitchHistory();
     return { volume, pitch: 0 };
   }
-  if (t - lastPitchTime < 32) return { volume, pitch: previousPitch };
+  if (t - lastPitchTime < 32) return { volume, pitch: previousPitch, high: !!previousPitch && aboveCount >= 2 };
   lastPitchTime = t;
   const hz = detectPitch(wave, audioContext.sampleRate, isCalibration);
   if (!hz) {
@@ -2227,8 +2244,9 @@ function readAudio(t, needPitch = false, isCalibration = false) {
   }
   pitchHistory.push(hz);
   if (pitchHistory.length > 5) pitchHistory.shift();
+  aboveCount = heardAbove ? Math.min(3, aboveCount + 1) : Math.max(0, aboveCount - 1);
   previousPitch = median(pitchHistory);
-  return { volume, pitch: previousPitch };
+  return { volume, pitch: previousPitch, high: aboveCount >= 2 };
 }
 function nearestNote(hz) {
   return noteIndices.reduce((a, b) =>
@@ -2617,6 +2635,7 @@ function startPage(previousName = "") {
         <p id="nameError" class="seal-text small-text" hidden>이름을 입력해 주십시오.</p>
         <button class="primary wide" type="submit">탑에 들어서기</button>
       </form>
+      ${inboxOn() ? `<button type="button" class="reply-link" id="startReply">선생님 의견 보기</button>` : ""}
     </div>
   `, "bg1", "bg1.webp");
 
@@ -2646,6 +2665,7 @@ function startPage(previousName = "") {
     }
   });
 
+  if ($("startReply")) $("startReply").onclick = () => replyPage(() => startPage(previousName));
   $("startForm").onsubmit = e => {
     e.preventDefault();
     const name = $("studentName").value.trim();
@@ -4040,7 +4060,7 @@ function runPitchSequence({ floorNum, titleLabel, targetList, onComplete, allowP
         if (rem <= 0) { finishNote(false); return; }
       }
 
-      const { volume, pitch } = readAudio(t, true, false);
+      const { volume, pitch, high } = readAudio(t, true, false);
       showVolume(volume);
       if (!pitch || volume < CONFIG.minVolume) sawSilence = true;
       if (quick && idx > 0 && targets[idx] === targets[idx - 1] && !sawSilence) {
@@ -4065,13 +4085,17 @@ function runPitchSequence({ floorNum, titleLabel, targetList, onComplete, allowP
       const cents = centsBetween(pitch, targetHz);
       const nearest = nearestNote(pitch);
       const nearError = Math.abs(centsBetween(pitch, frequency(nearest)));
-      $("currentNote").textContent = nearError <= 100 ? NOTES[nearest].name : "?";
+      $("currentNote").textContent = nearError <= 100 ? (high ? "높은 " : "") + NOTES[nearest].name : "?";
       $("currentHz").textContent = pitch.toFixed(1) + " Hz";
       $("needle").hidden = false;
       $("needle").style.left = clamp(50 + cents / (CONFIG.toleranceCents * 3) * 50, 0, 100) + "%";
-      $("centText").textContent = Math.abs(cents) <= CONFIG.toleranceCents ? "딱 맞습니다" : cents < 0 ? "조금 더 높게" : "조금 더 낮게";
+      $("centText").textContent = high ? "한 옥타브 높습니다" : Math.abs(cents) <= CONFIG.toleranceCents ? "딱 맞습니다" : cents < 0 ? "조금 더 높게" : "조금 더 낮게";
 
-      if (Math.abs(cents) <= CONFIG.toleranceCents) {
+      if (high) {
+        heldSince = null;
+        showHold(0);
+        setStatus("한 옥타브 높은 소리입니다. 입술에 힘을 빼고 입김을 여리게 부십시오.", "hint");
+      } else if (Math.abs(cents) <= CONFIG.toleranceCents) {
         if (heldSince === null) heldSince = t;
         const held = t - heldSince;
         showHold(held / CONFIG.pitchHoldMs);
@@ -4702,6 +4726,7 @@ function longResultPage(cut, results, blob, want) {
   if (cut.whole && passed) queueMelody("summit");
   const weak = by.filter(x => !x.ok).sort((a, b) => a.hit / a.all - b.hit / b.all)[0], next = longNext(long);
   const nextCut = passed && next ? songCut(long, next[0], next[1]) : null;
+  const habit = habitBox(results);
   showPage("songLong", `
     <div class="scroll-panel center">
       <div class="plaque">${cut.name}</div>
@@ -4709,8 +4734,9 @@ function longResultPage(cut, results, blob, want) {
       <h2>${!passed ? `${needed}음 이상 맞혀야 통과입니다` : cut.whole ? `${long.name}${josa(long.name)} 끝까지 불었습니다` : "이 대목을 익혔습니다"}</h2>
       <div class="score">${score} / ${count}</div>
       ${by.length > 1 ? `<div class="note-list">${by.map(x => `<span class="note-chip ${x.ok ? "good" : "bad"}">${x.p + 1}구간 ${x.hit}/${x.all}</span>`).join("")}</div>` : songStrip(cut.notes.filter((_, i) => !cut.guest[i]), results, -1, true, cut.durs.filter((_, i) => !cut.guest[i]))}
-      ${weak && by.length > 1 ? `<p class="muted">${weak.p + 1}구간 ‘${long.parts[weak.p].name}’에서 많이 놓쳤습니다. 그 구간만 다시 불어 보십시오.</p>` : ""}
-      ${recordingBox(blob, want, { song: cut.name, score, count, by, slow: songSlow })}
+      ${habit}
+      ${weak && by.length > 1 ? `<p class="muted take-hide">${weak.p + 1}구간 ‘${long.parts[weak.p].name}’에서 많이 놓쳤습니다. 그 구간만 다시 불어 보십시오.</p>` : ""}
+      ${recordingBox(blob, want, { song: cut.name, score, count, by, slow: songSlow, notes: habitRows })}
       <div class="row full">
         ${nextCut ? `<button class="primary wide" id="longGo" type="button">${nextCut.name.replace(long.name + " ", "")}${nextCut.whole ? " 도전" : "으로"}</button>` : ""}
         ${weak && by.length > 1 ? `<button class="${nextCut ? "" : "primary"} wide" id="longWeak" type="button">${weak.p + 1}구간만 다시</button>` : ""}
@@ -4719,6 +4745,7 @@ function longResultPage(cut, results, blob, want) {
       </div>
     </div>`, "bg6", "bg6.webp");
   bindTakes();
+  bindHabit(() => runLong(cut));
   if ($("longGo")) $("longGo").onclick = () => runLong(nextCut);
   if ($("longWeak")) $("longWeak").onclick = () => runLong(songCut(long, weak.p, weak.p));
   $("longAgain").onclick = () => runLong(cut);
@@ -4768,7 +4795,7 @@ function runRhythm(song, { onReady = null, onComplete, title = "" }) {
     </div>`, f.bgKey, f.bg);
   bindMic(again);
   const mine = line.filter(n => !n.guest), hzOf = o => frequency(o.index) * (o.guest ? 2 : 1);
-  const results = () => mine.map(n => ({ index: n.index, success: n.all > 0 && n.hit / n.all >= HIT_SHARE }));
+  const results = () => mine.map(n => ({ index: n.index, success: n.all > 0 && n.hit / n.all >= HIT_SHARE, w: n.w }));
   const done = r => { currentSong = null; stopMic(); onComplete(r); };
   tourNext = () => done(mine.map(n => ({ index: n.index, success: true })));
   let auto = true, wrongUntil = 0, startAt = null, ended = false, beat = songSlow ? (song.beat?.[0] || BEAT_SLOW) : (song.beat?.[1] || BEAT_NORMAL), partNow = -1, lastT = null, lastCount = 0, shown = -1;
@@ -4871,14 +4898,15 @@ function runRhythm(song, { onReady = null, onComplete, title = "" }) {
       const n = line.find(o => pos >= o.at && pos < o.at + o.len);
       if (startAt !== null && auto && n && !n.guest) { simulatedHz = frequency(n.index) * (t < wrongUntil ? 1.19 : 1); simulatedUntil = t + 60; } else simulatedUntil = 0;
     }
-    const { volume, pitch } = micReady() ? readAudio(t, true) : { volume: 0, pitch: 0 };
+    const { volume, pitch, high } = micReady() ? readAudio(t, true) : { volume: 0, pitch: 0 };
     showVolume(volume);
     const semi = pitch ? 12 * Math.log2(pitch / state.baseHz) : null;
     const heardPos = startAt === null ? -9 : (t - startAt - (testMode ? 0 : MIC_DELAY)) / beat;
     const target = line.find(o => heardPos >= o.at && heardPos < o.at + o.len);
     let ok = false;
     if (target && !target.guest && (heardPos - target.at) * beat > Math.min(200, target.len * beat * 0.2)) {
-      ok = !!pitch && Math.abs(centsBetween(pitch, frequency(target.index))) <= CONFIG.toleranceCents;
+      ok = !!pitch && !high && Math.abs(centsBetween(pitch, frequency(target.index))) <= CONFIG.toleranceCents;
+      watchPitch(target.w || (target.w = newWatch()), target.index, pitch, high, dt);
       target.all += dt;
       if (ok) target.hit += dt;
     }
@@ -4892,7 +4920,7 @@ function runRhythm(song, { onReady = null, onComplete, title = "" }) {
       if (g) { g.rung = true; if (!(tour && testMode)) tourTone(hzOf(g), g.len * beat * 0.95); }
       if (song.marks?.length > 1) { const k = song.marks.findLastIndex ? song.marks.findLastIndex(m => pos >= m.at) : song.marks.filter(m => pos >= m.at).length - 1; if (k !== partNow) { partNow = k; partDots(); } }
       if (pos >= 0 && target?.guest) setStatus("사부가 붑니다. 숨을 고르십시오.", "hint");
-      else if (pos >= 0 && target) setStatus(ok ? "좋습니다!" : !pitch ? `‘${NOTES[target.index].name}’ 부십시오` : pitch < frequency(target.index) ? "조금 더 높게" : "조금 더 낮게", ok ? "good" : "");
+      else if (pos >= 0 && target) setStatus(ok ? "좋습니다!" : !pitch ? `‘${NOTES[target.index].name}’ 부십시오` : high ? "입김을 여리게" : pitch < frequency(target.index) ? "조금 더 높게" : "조금 더 낮게", ok ? "good" : "");
       if (heardPos >= total + 0.3) { ended = true; done(results()); return; }
     }
     draw(pos, semi, ok);
@@ -5008,7 +5036,7 @@ function songMenuPageNow() {
         <input type="checkbox" id="recCheck" ${testMode ? "disabled" : ""}>
         <span>내 연주 녹음하기 <small class="muted">(듣고 제일 잘된 것을 골라 제출할 수 있습니다)</small></span>
       </label>
-      <div class="row">${takesButton()}<button id="songBackBtn" type="button">수련 일지로 돌아가기</button></div>
+      <div class="row">${takesButton()}${inboxOn() ? `<button type="button" class="small jade-btn" id="replyOpen">선생님 의견 보기</button>` : ""}<button id="songBackBtn" type="button">수련 일지로 돌아가기</button></div>
     </div>
   `, "bg6", "bg6.webp");
 
@@ -5020,6 +5048,7 @@ function songMenuPageNow() {
   });
   stage.querySelectorAll("[data-long]").forEach(b => { b.onclick = () => songRoadPage(LONG_SONGS.find(l => l.id === b.dataset.long)); });
   $("songBackBtn").onclick = () => journalPage();
+  if ($("replyOpen")) $("replyOpen").onclick = () => replyPage(songMenuPage);
   if ($("takesOpen")) $("takesOpen").onclick = () => takesPage(songMenuPage);
 }
 
@@ -5083,7 +5112,7 @@ function songResultPage(song, results, blob, wantedRecord) {
   if (testMode) state.usedTest = true;
   save();
 
-  const recHTML = recordingBox(blob, wantedRecord, { song: song.name, score, count: song.notes.length, by: [], slow: songSlow });
+  const habit = habitBox(results), recHTML = recordingBox(blob, wantedRecord, { song: song.name, score, count: song.notes.length, by: [], slow: songSlow, notes: habitRows });
 
   showPage("songResult", `
     <div class="scroll-panel challenge-shell center">
@@ -5092,7 +5121,8 @@ function songResultPage(song, results, blob, wantedRecord) {
       <h2>${passed ? `${song.name}${josa(song.name)} 훌륭하게 불었습니다` : `${needed}음 이상 맞혀야 통과입니다`}</h2>
       <div class="score">${score} / ${song.notes.length}</div>
       ${songStrip(song.notes, results, -1, false, song.durs)}
-      <div class="row" style="justify-content:center">${songPreviewBtn(song, "곡 다시 듣기")}</div>
+      ${habit}
+      <div class="row take-hide" style="justify-content:center">${songPreviewBtn(song, "곡 다시 듣기")}</div>
       ${recHTML}
       <div class="row full">
         <button class="primary wide" id="songAgainBtn" type="button">같은 곡 다시 도전</button>
@@ -5101,6 +5131,7 @@ function songResultPage(song, results, blob, wantedRecord) {
     </div>
   `, "bg6", "bg6.webp");
   bindTakes();
+  bindHabit(() => runSong(song, !!wantedRecord));
   $("songAgainBtn").onclick = () => { revokeSongUrl(); runSong(song, !!wantedRecord); };
   $("songMenuBtn").onclick = () => songMenuPage();
 }
@@ -5113,7 +5144,7 @@ window.addEventListener("pagehide", revokeSongUrl);
    ===================================================================== */
 const TAKE_MAX = 3, TAKE_MARK = "DANSO1";
 let takes = [], takeSeq = 0;               /* { id, song, blob, url, score, count, by, slow, at } */
-function clearTakes() { takes.forEach(t => { try { URL.revokeObjectURL(t.url); } catch {} }); takes = []; }
+function clearTakes() { takes.forEach(t => { try { URL.revokeObjectURL(t.url); } catch {} }); takes = []; myPin = ""; myNo = ""; }
 function addTake(blob, info) {
   const mine = takes.filter(t => t.song === info.song);
   if (mine.length >= TAKE_MAX) {           /* 가득 차면 고르지 않은 것 가운데 가장 오래된 것을 지운다 */
@@ -5142,7 +5173,7 @@ async function readInfo(blob) {
 }
 const monthDay = d => String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
 function takeFile(t, no) {
-  const info = { v: 1, no, song: t.song, score: t.score, count: t.count, by: t.by, slow: t.slow, at: t.at.toISOString() };
+  const info = { v: 1, no, song: t.song, score: t.score, count: t.count, by: t.by, slow: t.slow, at: t.at.toISOString(), notes: t.notes };
   const name = `${String(no).padStart(2, "0")}번_${t.song.replace(/[^\p{L}\p{N}]+/gu, "_")}_${t.score}-${t.count}_${monthDay(t.at)}.${audioExt(t.blob.type)}`;
   return new File([sealInfo(t.blob, info)], name, { type: plainAudio(t.blob.type) });
 }
@@ -5160,7 +5191,7 @@ function takesBox(song) {
     <h3>내 녹음 <small class="muted">${song} · ${TAKE_MAX}개까지 남습니다. 듣고 제일 잘된 것을 고르십시오.</small></h3>
     <div class="take-list">${mine.map((t, i) => `<label class="take"><input type="radio" name="take-${escapeHTML(song)}" value="${t.id}" ${t.picked ? "checked" : ""}><span><b>${i + 1}번째</b> ${t.score} / ${t.count}${t.sent ? ` <em class="sent">제출함</em>` : ""}</span><audio controls preload="metadata" src="${t.url}"></audio></label>`).join("")}</div>
     <div class="row"><label class="take-no">내 번호 <input type="number" inputmode="numeric" min="1" max="99" value="${state?.no || ""}" aria-label="내 번호"> 번</label>
-      ${inboxOn() ? `<label class="take-no">학급 코드 <input type="text" class="code" inputmode="numeric" maxlength="8" autocomplete="off" value="${escapeHTML(kept(CODE_KEY))}" aria-label="학급 코드"></label><button type="button" class="primary" data-act="submit">선생님께 제출</button>` : ""}
+      ${inboxOn() ? `<label class="take-no">학급 코드 <input type="text" class="code" inputmode="numeric" maxlength="8" autocomplete="off" value="${escapeHTML(kept(CODE_KEY))}" aria-label="학급 코드"></label><label class="take-no">비밀번호 <input type="password" class="code pin" inputmode="numeric" maxlength="4" autocomplete="off" value="${myPin}" aria-label="비밀번호 숫자 4개"></label><button type="button" class="primary" data-act="submit">선생님께 제출</button>` : ""}
       <button type="button" class="${inboxOn() ? "small" : "primary"}" data-act="save">${inboxOn() ? "파일로 저장" : "제출 파일 만들기"}</button>${canSend(mine[0]) && !inboxOn() ? `<button type="button" class="jade-btn" data-act="send">바로 보내기</button>` : ""}</div>
     <p class="small-text take-say" role="status"></p>
     <p class="small-text muted">${inboxOn() ? "‘선생님께 제출’을 누른 녹음만 번호와 함께 선생님께 갑니다. 이름은 보내지 않습니다. 내지 않은 녹음은" : "녹음은 이 기기 안에만 있고, 게임이 어디로도 보내지 않습니다."} 게임을 닫거나 다른 이름으로 들어가면 사라집니다.</p>
@@ -5175,7 +5206,7 @@ function fixLength(au) {                   /* 녹음 파일에 길이 정보가 
 }
 function bindTakes() {
   stage.querySelectorAll(".takes").forEach(box => {
-    const song = box.dataset.takes, no = box.querySelector(".take-no input"), code = box.querySelector("input.code"), say = (t, bad) => { const p = box.querySelector(".take-say"); p.textContent = t; p.classList.toggle("seal-text", !!bad); };
+    const song = box.dataset.takes, no = box.querySelector(".take-no input"), code = box.querySelector("input.code"), pin = box.querySelector("input.pin"), say = (t, bad) => { const p = box.querySelector(".take-say"); p.textContent = t; p.classList.toggle("seal-text", !!bad); };
     box.querySelectorAll("audio").forEach(au => { fixLength(au); au.addEventListener("play", () => box.querySelectorAll("audio").forEach(o => { if (o !== au) o.pause(); })); });
     box.querySelectorAll("[type=radio]").forEach(r => { r.onchange = () => takes.forEach(t => { if (t.song === song) t.picked = String(t.id) === r.value; }); });
     const number = () => {
@@ -5190,14 +5221,15 @@ function bindTakes() {
       const n = number(), t = chosen(), c = code.value.trim();
       if (!n) return;
       if (!c) { say("선생님이 알려 준 학급 코드를 적으십시오.", true); code.focus(); return; }
+      if (!/^[0-9]{4}$/.test(pin.value.trim())) { say("비밀번호로 쓸 숫자 4개를 적으십시오. 처음이면 새로 정하면 됩니다. 의견을 볼 때 필요합니다.", true); pin.focus(); return; }
       if (t.sent && !confirm("이미 제출한 녹음입니다. 한 번 더 낼까요?")) return;
       submit.disabled = true; say("선생님께 보내고 있습니다. 잠시만 기다리십시오.");
       try {
-        await sendTake(t, n, c);
-        kept(CODE_KEY, c);
+        await sendTake(t, n, c, pin.value.trim());
+        kept(CODE_KEY, c); myPin = pin.value.trim(); myNo = n;
         const row = box.querySelector(`input[value="${t.id}"]`)?.nextElementSibling;
         if (row && !row.querySelector(".sent")) row.insertAdjacentHTML("beforeend", ' <em class="sent">제출함</em>');
-        say(`${n}번 녹음을 선생님께 냈습니다. 수고했습니다!`); sfx("good");
+        say(`${n}번 녹음을 선생님께 냈습니다. 의견은 ‘선생님 의견 보기’에서 비밀번호로 볼 수 있습니다.`); sfx("good");
       } catch (e) { say(`${e.message} 녹음은 그대로 있습니다.`, true); }
       submit.disabled = false;
     };
@@ -5217,6 +5249,89 @@ function takesPage(back) {
   $("takesBack").onclick = back;
 }
 const takesButton = () => takes.length ? `<button type="button" class="small jade-btn" id="takesOpen">내 녹음 고르기 (${takes.length})</button>` : "";
+
+/* =====================================================================
+   [버릇 찾기] 음마다 어떻게 틀렸는지 모아서 고칠 점 하나둘만 알려 준다.
+   - 근거: 고개를 숙이거나 숨이 여리거나 열 구멍을 가리면 낮아진다(국립국악원 단소 자료의 퇴성 설명).
+           막을 구멍이 새거나 숨이 세면 높아진다.
+   - 조금 어긋난 것(40센트 안)은 악기 차이일 수 있어 말하지 않는다.
+   ===================================================================== */
+const HABIT_CENTS = 40;
+const newWatch = () => ({ cs: [], mute: 0, high: 0, other: {}, all: 0 });
+function watchPitch(w, index, pitch, high, dt) {
+  w.all += dt;
+  if (!pitch) { w.mute += dt; return; }
+  if (high) { w.high += dt; return; }
+  const near = nearestNote(pitch), cents = centsBetween(pitch, frequency(index));
+  if (near !== index && Math.abs(cents) > 100) { w.other[near] = (w.other[near] || 0) + dt; return; }
+  w.cs.push(cents);
+}
+/* 음마다 [번호, 나온 횟수, 맞힌 횟수, 가운데 높이(센트), 낮음, 높음, 끊김, 한 옥타브 위, 다른 음 번호, 다른 음 횟수] */
+function noteHabits(results) {
+  return NOTES.map((_, index) => {
+    const mine = results.filter(r => r.index === index && r.w && r.w.all > 0);
+    if (!mine.length) return null;
+    const cs = [], other = {}; let low = 0, sharp = 0, mute = 0, oct = 0;
+    for (const { w } of mine) {
+      const o = Object.entries(w.other).sort((a, b) => b[1] - a[1])[0];
+      if (w.mute > w.all * 0.5) mute++;
+      else if (w.high > w.all * 0.4) oct++;
+      else if (o && o[1] > w.all * 0.4) other[o[0]] = (other[o[0]] || 0) + 1;
+      else if (w.cs.length) { const m = median(w.cs); cs.push(m); if (m < -HABIT_CENTS) low++; else if (m > HABIT_CENTS) sharp++; }
+    }
+    const o = Object.entries(other).sort((a, b) => b[1] - a[1])[0] || [-1, 0];
+    return [index, mine.length, mine.filter(r => r.success).length, cs.length ? Math.round(median(cs)) : null, low, sharp, mute, oct, Number(o[0]), o[1]];
+  }).filter(Boolean);
+}
+const countWord = n => ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"][n] || n;
+const times = (all, n) => all === n ? (n === 2 ? "두 번 모두" : `${countWord(n)} 번 모두`) : `${countWord(all)} 번 가운데 ${countWord(n)} 번`;
+const holeList = (index, closed) => holes.filter((_, i) => !!NOTES[index].fingering[i] === closed);
+/* 버릇 → { kind, what, fix }. 아이에게는 하십시오체(game), 선생님 의견에는 해요체(note) */
+function findHabits(rows) {
+  const out = [], many = rows.filter(r => r[3] !== null && r[1] >= 2);
+  for (const dir of [-1, 1]) {                        /* 거의 모든 음이 같은 쪽이면 음마다 말하지 않고 기준음을 다시 맞추게 한다 */
+    if (many.length >= 3 && many.filter(r => r[3] * dir > 30).length >= Math.max(3, many.length - 1))
+      out.push({ kind: "all", n: 99, share: 1, game: [`거의 모든 음이 ${dir < 0 ? "낮게" : "높게"} 났습니다.`, "‘기준음 다시 맞추기’를 먼저 해 보십시오."], note: [`거의 모든 음이 조금 ${dir < 0 ? "낮게" : "높게"} 났어요.`, dir < 0 ? "고개를 조금 들고 숨을 고르게 불어 봅시다." : "입김을 조금 여리게 불어 봅시다."], all: dir });
+  }
+  const whole = out.length ? out[0].all : 0;
+  for (const [i, all, , , low, sharp, mute, oct, o, on] of rows) {
+    const nm = `‘${NOTES[i].name}’`, sub = nm + (josa(NOTES[i].name) === "을" ? "이" : "가"), open = holeList(i, false), shut = holeList(i, true), put = (kind, n, g, t) => { if (n >= 2 && n / all >= 0.4) out.push({ kind, i, n, share: n / all, game: g, note: t }); };
+    const gap = shut.length ? `막는 구멍(${shut.join(" · ")})에 틈이 없는지 ` : "";
+    if (whole !== -1) put("low", low, [`${sub} ${times(all, low)} 낮았습니다.`, `고개를 조금 들고, 열어야 할 구멍(${open.join(" · ")})을 손가락이 가리지 않는지 보십시오.`], [`${nm} 소리가 ${times(all, low)} 낮았어요.`, "고개를 조금 들고, 열어 둔 구멍을 손가락이 가리지 않게 해 봅시다."]);
+    if (whole !== 1) put("sharp", sharp, [`${sub} ${times(all, sharp)} 높았습니다.`, gap ? `${gap}보고, 입김을 조금 여리게 부십시오.` : "입김을 조금 여리게 부십시오."], [`${nm} 소리가 ${times(all, sharp)} 높았어요.`, gap ? "막는 구멍에 틈이 없는지 살피고 입김을 조금 여리게 불어 봅시다." : "입김을 조금 여리게 불어 봅시다."]);
+    put("mute", mute, [`${nm}에서 ${times(all, mute)} 소리가 끊겼습니다.`, `${gap ? gap + "보고, " : ""}취구를 아랫입술 가운데에 다시 대 보십시오.`], [`${nm}에서 ${times(all, mute)} 소리가 끊겼어요.`, `${gap ? "구멍을 빈틈없이 막고, " : ""}취구를 아랫입술 가운데에 대고 불어 봅시다.`]);
+    put("oct", oct, [`${sub} ${times(all, oct)} 한 옥타브 높게 났습니다.`, "입술에 힘을 빼고 입김을 여리게 부십시오."], [`${nm} 소리가 ${times(all, oct)} 한 옥타브 높게 났어요.`, "입술에 힘을 빼고 입김을 여리게 불어 봅시다."]);
+    if (o >= 0) {
+      const want = NOTES[i].fingering, had = NOTES[o].fingering, shutIt = holes.filter((_, k) => want[k] && !had[k]), openIt = holes.filter((_, k) => !want[k] && had[k]);
+      const act = shutIt.length ? [`${shutIt.join(" · ")} 구멍`, "막"] : [`${openIt.join(" · ")} 구멍`, "여"];
+      put("other", on, [`${nm} 자리에서 ‘${NOTES[o].name}’ 소리가 ${countWord(on)} 번 났습니다.`, `${act[0]}을 ${act[1] === "막" ? "막는지" : "여는지"} 보십시오.`], [`${nm} 자리에서 ‘${NOTES[o].name}’ 소리가 ${countWord(on)} 번 났어요.`, `${act[0]}을 ${act[1] === "막" ? "막아" : "열어"} 봅시다.`]);
+    }
+  }
+  return out.sort((a, b) => b.n * b.share - a.n * a.share);
+}
+const bestNote = rows => rows.filter(r => r[1] >= 3 && r[2] === r[1]).sort((a, b) => b[1] - a[1])[0];
+let habitRows = [];
+function habitBox(results) {
+  habitRows = testMode ? [] : noteHabits(results);
+  const found = findHabits(habitRows).slice(0, 2), best = bestNote(habitRows);
+  if (!found.length && !best) return "";
+  return `<div class="habits" role="note"><b>${found.length ? "고칠 점" : "잘한 점"}</b><div>${found.length
+    ? found.map(h => `<p><strong>${h.game[0]}</strong> ${h.game[1]}</p>`).join("") + (found[0].kind === "all" ? `<button type="button" class="small" id="habitTune">기준음 다시 맞추기</button>` : "")
+    : `<p><strong>‘${NOTES[best[0]].name}’ 소리가 ${times(best[1], best[1])} 맞았습니다.</strong> 이 느낌을 다른 음에도 이어 보십시오.</p>`}</div></div>`;
+}
+function bindHabit(back) { if ($("habitTune")) $("habitTune").onclick = () => runCalibrationChallenge(9, back); }
+/* 선생님 의견 초안: 측정한 결과로만 쓴다 */
+function draftNote(info) {
+  if (!info?.count) return "";
+  const rate = info.score / info.count, rows = Array.isArray(info.notes) ? info.notes.filter(r => Array.isArray(r) && NOTES[r[0]]) : [], best = bestNote(rows), h = findHabits(rows)[0];
+  const weak = Array.isArray(info.by) && info.by.length > 1 ? info.by.filter(x => !x.ok).sort((a, b) => a.hit / a.all - b.hit / b.all)[0] : null;
+  const out = [rate >= 0.95 ? "음을 거의 다 맞혔어요." : rate >= 0.7 ? "음을 대부분 잘 찾아 불었어요." : best ? `‘${NOTES[best[0]].name}’ 소리는 모두 잘 냈어요.` : "포기하지 않고 끝까지 불었어요."];
+  if (h) out.push(...h.note);
+  else if (weak) out.push(`${Number(weak.p) + 1}구간을 천천히 한 번 더 연습해 봅시다.`);
+  else if (rate >= 0.95) out.push(info.slow ? "이제 보통 빠르기로도 도전해 봅시다." : best ? `‘${NOTES[best[0]].name}’ 소리가 특히 고르게 잘 났어요.` : "이 느낌 그대로 이어 가 봅시다.");
+  else out.push(info.slow ? "박자를 세며 천천히 한 번 더 불어 봅시다." : "느린 빠르기로 한 번 더 불어 봅시다.");
+  return out.join(" ");
+}
 
 /* =====================================================================
    [선생님께 제출] 아이가 '제출'을 누른 녹음만 선생님 드라이브로 보낸다.
@@ -5249,9 +5364,9 @@ async function inbox(body, ms = 60000) {
 }
 const toBase64 = blob => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(",")[1]); f.onerror = no; f.readAsDataURL(blob); });
 function fromBase64(text) { const raw = atob(text), out = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out; }
-async function sendTake(t, no, code) {
+async function sendTake(t, no, code, pin) {
   const f = takeFile(t, no);
-  await inbox({ act: "submit", code, no, song: t.song, score: t.score, count: t.count, ext: audioExt(t.blob.type), data: await toBase64(f) });
+  await inbox({ act: "submit", code, pin, no, song: t.song, score: t.score, count: t.count, ext: audioExt(t.blob.type), data: await toBase64(f) });
   t.sent = new Date();
 }
 /* 선생님: 제출된 녹음 불러오기 */
@@ -5294,12 +5409,98 @@ async function gradeTrash() {
 }
 
 /* =====================================================================
+   [평가 돌려주기] 아이는 번호와 비밀번호로 자기 평가만 본다.
+   비밀번호는 이 화면을 쓰는 동안만 기억하고 기기에 남기지 않는다.
+   ===================================================================== */
+let myPin = "", myNo = "";
+function replyPage(back) {
+  showPage("reply", `<div class="scroll-panel center"><h2>선생님 의견 보기</h2>
+    <form id="replyForm" class="reply-form"><label class="take-no">내 번호 <input type="number" id="replyNo" inputmode="numeric" min="1" max="99" value="${state?.no || myNo}" required></label>
+      <label class="take-no">학급 코드 <input type="text" class="code" id="replyCode" inputmode="numeric" maxlength="8" autocomplete="off" value="${escapeHTML(kept(CODE_KEY))}" required></label>
+      <label class="take-no">비밀번호 <input type="password" class="code" id="replyPin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" value="${myPin}" required></label>
+      <button type="submit" class="primary" id="replyGo">보기</button></form>
+    <p id="replySay" class="small-text" role="status">녹음을 낼 때 정한 숫자 4개를 적으십시오.</p>
+    <div id="replyList" class="reply-list"></div>
+    <button type="button" id="replyBack">돌아가기</button></div>`, "bg3", "bg3.webp");
+  const say = (t, bad) => { $("replySay").textContent = t; $("replySay").classList.toggle("seal-text", !!bad); };
+  $("replyBack").onclick = back;
+  $("replyForm").onsubmit = async e => {
+    e.preventDefault();
+    const no = Number($("replyNo").value), code = $("replyCode").value.trim(), pin = $("replyPin").value.trim(), here = screenVersion;
+    $("replyGo").disabled = true; $("replyList").innerHTML = ""; say("선생님 의견을 찾고 있습니다.");
+    try {
+      const got = (await inbox({ act: "mine", no, code, pin })).list;
+      if (here !== screenVersion) return;
+      kept(CODE_KEY, code); myPin = pin; myNo = no;
+      say(got.length ? "" : "아직 돌아온 의견이 없습니다. 선생님이 듣고 나면 여기에 나옵니다.");
+      $("replyList").innerHTML = got.map(x => `<article class="reply"><header><b>${escapeHTML(x.song)}</b><span class="muted small-text">${Number(x.score)} / ${Number(x.count)}${x.at ? ` · ${new Date(x.at).getMonth() + 1}월 ${new Date(x.at).getDate()}일에 냄` : ""}</span>${x.again ? `<em>다시 내 주십시오</em>` : ""}</header>
+        <div class="reply-marks">${RUBRIC.map(([t], i) => x.m[i] === null ? "" : `<span class="m${x.m[i]}">${t} <b>${LEVELS[x.m[i]]}</b></span>`).join("")}</div>${x.c ? `<p>${escapeHTML(x.c)}</p>` : ""}</article>`).join("");
+    } catch (err) { if (here === screenVersion) say(err.message, true); }
+    if (here === screenVersion) $("replyGo").disabled = false;
+  };
+}
+/* 선생님: 매긴 평가를 아이에게 보낸다 */
+const replySig = g => { const k = markOf(g); return JSON.stringify([k.no ?? g.info.no, k.m, k.c.trim(), !!k.again]); };
+const replyReady = () => gradeList.filter(g => g.drive && gradeDone(g) && markOf(g).sent !== replySig(g));
+function replyCount() { const b = $("gradeReply"); if (b) { const n = replyReady().length; b.textContent = n ? `아이에게 돌려주기 (${n})` : "아이에게 돌려주기"; b.disabled = !n && gradeList.some(g => g.drive); } }
+async function gradeReply() {
+  const say = t => { if (screen === "grade") $("gradeSay").textContent = t; }, line = replyReady();
+  if (!line.length) { say(gradeList.every(g => g.sample) ? "예시 녹음은 돌려줄 아이가 없습니다. 실제로 받은 녹음에서 쓰십시오." : "소리 · 음정 · 박자를 모두 고른 녹음만 돌려줄 수 있습니다."); return; }
+  const noNumber = line.find(g => !(markOf(g).no ?? g.info.no));
+  if (noNumber) { say("번호가 없는 녹음이 있습니다. 번호를 먼저 적으십시오."); return; }
+  if (gradeBusy) return;
+  gradeBusy = true; $("gradeReply").disabled = true; say(`평가 ${line.length}개를 보내고 있습니다.`);
+  try {
+    let n = 0;
+    for (let i = 0; i < line.length; i += 40) {
+      const part = line.slice(i, i + 40), sigs = part.map(replySig);
+      const done = (await inbox({ act: "reply", key: kept(TEACHER_KEY), items: part.map(g => { const k = markOf(g); return { id: g.drive, no: k.no ?? g.info.no, song: g.info.song || "", score: g.info.score, count: g.info.count, at: g.info.at || "", m: k.m, c: k.c.trim(), again: !!k.again }; }) })).done;
+      part.forEach((g, j) => { if (done.includes(g.drive)) { gradeBook[g.key] = { ...markOf(g), sent: sigs[j] }; n++; } });
+      saveBook();
+    }
+    say(`평가 ${n}개를 돌려주었습니다. 아이가 번호와 비밀번호로 볼 수 있습니다.`);
+    stage.querySelectorAll("[data-go]").forEach(b => { b.querySelector("i").textContent = gradeState(gradeList[Number(b.dataset.go)]); });
+  } catch (e) { say(e.message); if (/열쇠/.test(e.message)) kept(TEACHER_KEY, ""); } finally { gradeBusy = false; replyCount(); }
+}
+const gradeState = g => !gradeDone(g) ? "" : markOf(g).sent === replySig(g) ? "보냄" : "완료";
+async function gradePinReset(no) {
+  if (!confirm(`${no}번 아이의 비밀번호를 지울까요?\n다음에 녹음을 낼 때 새 비밀번호를 정하게 됩니다.`)) return;
+  try { await inbox({ act: "pinreset", key: kept(TEACHER_KEY), no }); $("gradeSay").textContent = `${no}번 비밀번호를 지웠습니다.`; } catch (e) { $("gradeSay").textContent = e.message; }
+}
+/* 의견 다듬기: 선생님이 쓰는 AI에 붙여넣을 글. 이름·번호·소리는 넣지 않는다 */
+let aiOrder = [];
+function aiText() {
+  aiOrder = gradeList.map(g => g.key);
+  const row = (g, n) => {
+    const i = g.info, k = markOf(g), rows = Array.isArray(i.notes) ? i.notes.filter(r => Array.isArray(r) && NOTES[r[0]]) : [], h = findHabits(rows).slice(0, 3);
+    return [`[녹음 ${n + 1}] ${i.song || "곡"}${i.count ? `, ${i.count}음 가운데 ${i.score}음 맞음` : ""}${i.slow === undefined ? "" : i.slow ? ", 느린 빠르기" : ", 보통 빠르기"}`,
+      i.by?.length > 1 ? "구간별: " + i.by.map(x => `${Number(x.p) + 1}구간 ${Number(x.hit)}/${Number(x.all)}`).join(", ") : "",
+      rows.length ? "음별: " + rows.map(r => `${NOTES[r[0]].name} ${r[2]}/${r[1]}`).join(", ") : "", h.length ? "고칠 점: " + h.map(x => x.note.join(" ")).join(" / ") : "",
+      k.m.some(v => v !== null) ? "선생님 평가: " + RUBRIC.map(([t], r) => k.m[r] === null ? "" : `${t} ${LEVELS[k.m[r]]}`).filter(Boolean).join(", ") : "", k.c.trim() ? "지금 의견: " + k.c.trim() : ""].filter(Boolean).join("\n");
+  };
+  return `초등학교 고학년이 단소를 연주하고 낸 녹음의 측정 결과입니다. 녹음마다 아이에게 돌려줄 의견을 써 주세요.
+
+- 한 녹음에 두세 문장, 모두 100자 안팎으로 씁니다.
+- 잘한 점 하나를 먼저 말하고, 고칠 점은 하나만 말합니다. 무엇을 어떻게 하면 되는지 적습니다.
+- 아래에 적힌 결과에 없는 내용은 지어내지 않습니다.
+- 아이를 다른 아이와 견주지 않고, 다정한 해요체로 씁니다.
+- '[녹음 1] 의견' 모양으로 한 줄에 하나씩, 순서대로 답만 씁니다.
+
+${gradeList.map(row).join("\n\n")}`;
+}
+function aiRead(text) {
+  const out = {};
+  text.replace(/\*\*/g, "").split(/(?=\[?\s*녹음\s*\d+\s*\]?)/).forEach(p => { const m = /^\[?\s*녹음\s*(\d+)\s*\]?\s*[:：.\-–]?\s*([\s\S]+)/.exec(p.trim()); if (m) { const c = m[2].replace(/\s+/g, " ").replace(/^["“'‘]|["”]$/g, "").trim(); if (c) out[Number(m[1])] = c.slice(0, 300); } });
+  return out;
+}
+
+/* =====================================================================
    [녹음 평가] 교사용. 파일을 한꺼번에 넣고 차례로 들으며 평가한다.
    - 파일은 이 컴퓨터에서만 열린다. 평가와 의견만 이 브라우저에 남는다.
    ===================================================================== */
 const GRADE_KEY = "danso_grade_v1";
 const RUBRIC = [["소리", "맑고 고르게 나는가"], ["음정", "음이 맞는가"], ["박자", "길이와 빠르기를 지키는가"]], LEVELS = ["잘함", "보통", "노력"];
-const PHRASES = ["끝까지 잘 불었습니다.", "소리가 맑고 고릅니다.", "숨을 더 길게 이어 봅시다.", "구멍을 빈틈없이 막아 봅시다.", "천천히 박자를 세며 불어 봅시다."];
+const PHRASES = ["소리가 맑고 고르게 나요.", "숨을 더 길게 이어 봅시다.", "박자를 세며 불어 봅시다."];
 let gradeList = [], gradeAt = 0, gradeUrl = "", gradeNote = "";
 let gradeBook = {};
 try { gradeBook = JSON.parse(localStorage.getItem(GRADE_KEY)) || {}; } catch {}
@@ -5356,25 +5557,26 @@ function gradePage(play = false) {
   if (!g) body = `<div class="grade-empty">${inboxOn() ? `<p>아이들이 낸 녹음을 불러와 차례로 듣고 평가합니다.</p><button type="button" class="primary" id="gradeLoad">제출된 녹음 불러오기</button><p class="muted">파일로 받은 녹음이나 zip 파일도 넣을 수 있습니다.</p>` : `<p>아이들이 낸 녹음 파일을 한꺼번에 넣으십시오.<br>과제방에서 받은 <b>zip 파일</b>을 그대로 넣어도 됩니다.</p>`}${pick}<button type="button" class="small" id="gradeSample">예시 녹음으로 해 보기</button><p class="small-text muted">파일을 이 화면으로 끌어다 놓아도 됩니다.</p></div>`;
   else {
     gradeUrl = URL.createObjectURL(g.blob);
+    if (gradeBook[g.key]?.c === undefined && Array.isArray(g.info.notes)) { const c = draftNote(g.info); if (c) { gradeBook[g.key] = { ...markOf(g), c, draft: c }; saveBook(); } }
     const k = markOf(g), i = g.info, no = k.no ?? i.no ?? "";
     body = `<div class="grade-cols">
-      <div class="grade-side"><div class="grade-list" role="list">${gradeList.map((x, n) => `<button type="button" class="${n === gradeAt ? "on" : ""}" data-go="${n}"><b>${markOf(x).no ?? x.info.no ?? "?"}번</b><span>${escapeHTML(x.info.song || x.short)}</span><i>${gradeDone(x) ? "완료" : ""}</i></button>`).join("")}</div>${inboxOn() ? `<button type="button" class="small jade-btn" id="gradeLoad">새 제출 불러오기</button>` : ""}${pick}</div>
+      <div class="grade-side"><div class="grade-list" role="list">${gradeList.map((x, n) => `<button type="button" class="${n === gradeAt ? "on" : ""}" data-go="${n}"><b>${markOf(x).no ?? x.info.no ?? "?"}번</b><span>${escapeHTML(x.info.song || x.short)}</span><i>${gradeState(x)}</i></button>`).join("")}</div>${inboxOn() ? `<button type="button" class="small jade-btn" id="gradeLoad">새 제출 불러오기</button>` : ""}${pick}</div>
       <div class="grade-main">
         <div class="grade-top"><label>번호 <input type="number" id="gradeNo" min="1" max="99" value="${no}"></label><strong>${escapeHTML(i.song || g.short)}</strong>
-          <span class="muted small-text">${i.count ? `게임 점수 ${i.score} / ${i.count}` : "게임 점수 없음"}${i.slow === undefined ? "" : i.slow ? " · 느리게" : " · 보통 빠르기"}${i.at ? ` · ${new Date(i.at).getMonth() + 1}월 ${new Date(i.at).getDate()}일` : ""}${g.sample ? " · <b class=\"r\">예시</b>" : ""}</span></div>
+          <span class="muted small-text">${i.count ? `게임 점수 ${i.score} / ${i.count}` : "게임 점수 없음"}${i.slow === undefined ? "" : i.slow ? " · 느리게" : " · 보통 빠르기"}${i.at ? ` · ${new Date(i.at).getMonth() + 1}월 ${new Date(i.at).getDate()}일` : ""}${g.sample ? " · <b class=\"r\">예시</b>" : ""}</span>${g.drive ? `<button type="button" class="pin-reset" id="gradePin">비밀번호 지우기</button>` : ""}</div>
         ${i.by?.length > 1 ? `<div class="note-list">${i.by.map(x => `<span class="note-chip ${x.ok ? "good" : "bad"}">${Number(x.p) + 1}구간 ${Number(x.hit)}/${Number(x.all)}</span>`).join("")}</div>` : ""}
         <audio controls id="gradeAudio" src="${gradeUrl}"></audio>
         <div class="rubric">${RUBRIC.map(([t, q], r) => `<div role="radiogroup" aria-label="${t}"><span><b>${t}</b> <small class="muted">${q}</small></span>${LEVELS.map((l, v) => `<button type="button" role="radio" aria-checked="${k.m[r] === v}" class="lv lv${v} ${k.m[r] === v ? "on" : ""}" data-mark="${r}-${v}">${l}</button>`).join("")}</div>`).join("")}</div>
-        <textarea id="gradeText" rows="2" maxlength="300" placeholder="한 줄 의견" aria-label="한 줄 의견">${escapeHTML(k.c)}</textarea>
-        <div class="phrases">${PHRASES.map(t => `<button type="button" data-say="${t}">${t}</button>`).join("")}</div>
-        <div class="row"><button type="button" id="gradePrev" ${gradeAt ? "" : "disabled"}>이전</button><button type="button" class="small" id="gradeCopy">평가 복사</button><button type="button" class="primary" id="gradeNext">${gradeAt < gradeList.length - 1 ? "다음 녹음" : "마침"} ${ico("icoArrow")}</button></div>
+        ${k.draft && !k.own && k.c === k.draft ? `<p class="small-text muted draft-tag">측정 결과로 쓴 초안입니다. 듣고 나서 고치십시오.</p>` : ""}<textarea id="gradeText" rows="2" maxlength="300" placeholder="한 줄 의견" aria-label="한 줄 의견">${escapeHTML(k.c)}</textarea>
+        <div class="phrases">${PHRASES.map(t => `<button type="button" data-say="${t}">${t}</button>`).join("")}<button type="button" class="ai-open" id="gradeAi">AI로 의견 다듬기</button></div>
+        <div class="row grade-opts"><label><input type="checkbox" id="gradeAgain" ${k.again ? "checked" : ""}> 다시 내 달라고 하기</label><button type="button" id="gradePrev" ${gradeAt ? "" : "disabled"}>이전</button><button type="button" class="small" id="gradeCopy">평가 복사</button><button type="button" class="primary" id="gradeNext">${gradeAt < gradeList.length - 1 ? "다음 녹음" : "마침"} ${ico("icoArrow")}</button></div>
       </div></div>`;
   }
   showPage("grade", `<div class="scroll-panel grade" id="gradeDrop">
     <div class="grade-head"><h2>녹음 평가</h2><span id="gradeSay" role="status">${gradeNote || (g ? `${gradeList.length}개 가운데 ${done}개 평가함` : "")}</span>
-      <span class="row">${g ? `<button type="button" class="jade-btn small" id="gradeCsv">결과 표 저장</button><button type="button" class="small" id="gradeClear">모두 비우기</button>${gradeList.some(x => x.drive) ? `<button type="button" class="small" id="gradeTrash">드라이브에서 지우기</button>` : ""}` : ""}<button type="button" class="small" id="gradeExit">나가기</button></span></div>
+      <span class="row">${g ? `${inboxOn() ? `<button type="button" class="primary small" id="gradeReply">아이에게 돌려주기</button>` : ""}<button type="button" class="jade-btn small" id="gradeCsv">결과 표 저장</button><button type="button" class="small" id="gradeClear">모두 비우기</button>${gradeList.some(x => x.drive) ? `<button type="button" class="small" id="gradeTrash">드라이브에서 지우기</button>` : ""}` : ""}<button type="button" class="small" id="gradeExit">나가기</button></span></div>
     ${body}
-    <p class="small-text muted">평가와 의견은 이 컴퓨터의 브라우저에만 남으니 결과 표를 꼭 저장하십시오. 게임 점수는 참고로만 보십시오.</p>
+    <p class="small-text muted">평가는 이 컴퓨터에 남고, ‘돌려주기’를 누른 것만 아이가 봅니다. 결과 표를 꼭 저장하십시오. 게임 점수는 참고로만 보십시오.</p>
   </div>`, "bg3", "bg3.webp");
   gradeNote = "";
   bindGrade(g, play);
@@ -5402,14 +5604,19 @@ function bindGrade(g, play) {
       m[r] = m[r] === v ? null : v;
       put({ m });
       stage.querySelectorAll(`[data-mark^="${r}-"]`).forEach(o => { const on = m[r] !== null && o.dataset.mark === `${r}-${m[r]}`; o.classList.toggle("on", on); o.setAttribute("aria-checked", on); });
-      stage.querySelector(".grade-list .on i").textContent = gradeDone(g) ? "완료" : "";
-      stat();
+      stage.querySelector(".grade-list .on i").textContent = gradeState(g);
+      stat(); replyCount();
     };
   });
   const text = $("gradeText");
-  text.oninput = () => put({ c: text.value });
+  text.oninput = () => { put({ c: text.value, own: true }); stage.querySelector(".draft-tag")?.remove(); replyCount(); };
+  $("gradeAgain").onchange = e => { put({ again: e.target.checked }); replyCount(); };
+  if ($("gradePin")) $("gradePin").onclick = () => gradePinReset(markOf(g).no ?? g.info.no);
+  $("gradeAi").onclick = () => { $("aiSay").textContent = ""; $("aiDialog").showModal(); };
+  if ($("gradeReply")) $("gradeReply").onclick = gradeReply;
+  replyCount();
   stage.querySelectorAll("[data-say]").forEach(b => { b.onclick = () => { text.value = (text.value.trim() + " " + b.dataset.say).trim().slice(0, 300); text.oninput(); }; });
-  $("gradeNo").onchange = e => { const n = Number(e.target.value); if (Number.isInteger(n) && n > 0 && n < 100) { put({ no: n }); stage.querySelector(".grade-list .on b").textContent = n + "번"; } };
+  $("gradeNo").onchange = e => { const n = Number(e.target.value); if (Number.isInteger(n) && n > 0 && n < 100) { put({ no: n }); replyCount(); stage.querySelector(".grade-list .on b").textContent = n + "번"; } };
   $("gradePrev").onclick = () => go(gradeAt - 1);
   $("gradeNext").onclick = () => { if (gradeAt < gradeList.length - 1) go(gradeAt + 1); else { au.pause(); const left = gradeList.filter(x => !gradeDone(x)).length; $("gradeSay").textContent = left ? `아직 ${left}개가 남았습니다.` : "모두 평가했습니다. ‘결과 표 저장’을 누르십시오."; } };
   $("gradeCopy").onclick = async () => {
@@ -5448,8 +5655,10 @@ function gradeSamples() {
     d.forEach((x, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32000, true));
     return new Blob([v.buffer], { type: "audio/wav" });
   };
-  return [[3, 17, 0, 0.05, 0.015, 0.95], [8, 12, 0.9, 0.06, 0.03, 0.85], [15, 9, 0.2, 0.32, 0.09, 0.6]].map(([no, score, ...how]) => {
-    const info = { v: 1, sample: true, no, song: cut.name, score, count: line.length, by: [], slow: false, at: new Date().toISOString() };
+  const all = NOTES.map((_, n) => line.filter(o => o.index === n && !o.guest).length), row = (n, low, sharp, mute) => [n, all[n], all[n] - low - sharp - mute, sharp ? 90 : low ? -55 : 0, low, sharp, mute, 0, -1, 0];
+  const notes = [[0, 0, 0], [0, 1, 0], [0, 0, 1]].map((k, who) => NOTES.map((_, n) => all[n] && (who === 1 && n === 2 ? row(n, 0, all[n], 0) : who === 2 && n === 0 ? row(n, 0, 0, all[n] - 1) : row(n, 0, 0, 0))).filter(Boolean));
+  return [[3, 17, 0, 0.05, 0.015, 0.95], [8, 12, 0.9, 0.06, 0.03, 0.85], [15, 9, 0.2, 0.32, 0.09, 0.6]].map(([no, score, ...how], who) => {
+    const info = { v: 1, sample: true, no, song: cut.name, score, count: line.length, by: [], slow: false, at: new Date().toISOString(), notes: notes[who] };
     return new File([sealInfo(make(...how), info)], `예시_${String(no).padStart(2, "0")}번_아리랑_1구간_${score}-${line.length}_${monthDay(new Date())}.wav`, { type: "audio/wav" });
   });
 }
@@ -5668,6 +5877,26 @@ $("testToggle").addEventListener("change", e => changeMode(e.target.checked));
 $("modeBanner").onclick = () => changeMode(false);
 $("blowHelpClose").onclick = () => $("blowHelp").close();
 $("tourToggle").addEventListener("change", e => setTour(e.target.checked));
+$("aiCopy").onclick = async () => {
+  const text = aiText();
+  try { await navigator.clipboard.writeText(text); $("aiSay").textContent = "복사했습니다. 쓰시는 AI에 붙여넣고, 받은 답을 아래에 붙여넣으십시오."; }
+  catch { $("aiAnswer").value = text; $("aiAnswer").select(); $("aiSay").textContent = "바로 복사하지 못해 아래 칸에 적었습니다. 이 글을 복사해 쓰십시오."; }
+};
+$("aiNo").onclick = () => $("aiDialog").close();
+$("aiYes").onclick = e => {
+  e.preventDefault();
+  const got = aiRead($("aiAnswer").value), order = aiOrder.length ? aiOrder : gradeList.map(g => g.key); let n = 0, left = 0;
+  Object.entries(got).forEach(([i, c]) => {
+    const g = gradeList.find(x => x.key === order[i - 1]);
+    if (!g) return;
+    const k = markOf(g);
+    if (k.own && !$("aiOver").checked) { left++; return; }
+    gradeBook[g.key] = { ...k, c, own: false }; n++;
+  });
+  if (!n && !left) { $("aiSay").textContent = "‘[녹음 1]’처럼 시작하는 답을 찾지 못했습니다. 답을 그대로 붙여넣으십시오."; return; }
+  saveBook(); $("aiAnswer").value = ""; $("aiSay").textContent = ""; $("aiDialog").close();
+  gradeNote = [n ? `의견 ${n}개를 바꿨습니다. 읽어 보고 고치십시오.` : "", left ? `직접 쓴 의견 ${left}개는 그대로 두었습니다.` : ""].filter(Boolean).join(" "); gradePage();
+};
 $("keyNo").onclick = () => $("keyDialog").close();
 $("keyYes").onclick = e => {
   const k = /(?:key=|^)([A-Za-z0-9]{20,64})$/.exec($("keyText").value.trim());
